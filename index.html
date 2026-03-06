@@ -1,0 +1,1353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Word Order Gold Rush</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- React & ReactDOM -->
+  <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+  
+  <!-- Babel for parsing JSX -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    /* Custom 3D Flip Styles */
+    .perspective-1000 { perspective: 1000px; }
+    .transform-style-3d { transform-style: preserve-3d; }
+    .rotate-y-180 { transform: rotateY(180deg); }
+  </style>
+</head>
+<body class="bg-slate-50">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo } = React;
+
+    // --- ICONS (Converted to SVG components for standalone HTML) ---
+    const Pickaxe = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M14.531 12.469 6.619 20.38a1 1 0 1 1-3-3l7.912-7.912"/><path d="M15.686 4.314A12.5 12.5 0 0 0 5.461 2.958 1 1 0 0 0 5.58 4.71a22 22 0 0 1 6.318 3.393"/><path d="M17.7 3.7a1 1 0 0 0-1.4 0l-4.6 4.6a1 1 0 0 0 0 1.4l2.6 2.6a1 1 0 0 0 1.4 0l4.6-4.6a1 1 0 0 0 0-1.4z"/><path d="M19.686 8.314a12.5 12.5 0 0 1 1.356 10.225 1 1 0 0 1-1.752-.119 22 22 0 0 0-3.393-6.319"/></svg>;
+    const Coins = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M7 6h1v4"/><path d="m16.71 13.88.7.71-2.82 2.82"/></svg>;
+    const Clock = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>;
+    const RotateCcw = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>;
+    const Play = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polygon points="6 3 20 12 6 21 6 3"/></svg>;
+    const Check = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="20 6 9 17 4 12"/></svg>;
+    const X = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>;
+    const ShieldAlert = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>;
+    const Trophy = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>;
+    const User = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>;
+
+    // --- SENTENCE DATABASE ---
+    const SENTENCE_DB = [
+      // No inversion, Kicker — Präsens
+      { eng: "I often shop locally because I want to protect the environment.", ger: "Ich kaufe oft regional ein, weil ich die Umwelt schützen möchte.", category: "No inversion, Kicker", tense: "Präsens" },
+      { eng: "We use less plastic when we are in the supermarket.", ger: "Wir benutzen weniger Plastik, wenn wir im Supermarkt sind.", category: "No inversion, Kicker", tense: "Präsens" },
+      { eng: "My father goes by bus while my mother walks.", ger: "Mein Vater fährt mit dem Bus, während meine Mutter zu Fuß geht.", category: "No inversion, Kicker", tense: "Präsens" },
+      { eng: "The earth is warmer today than many people think.", ger: "Die Erde ist heute wärmer, als viele Menschen denken.", category: "No inversion, Kicker", tense: "Präsens" },
+      { eng: "I eat less meat although I actually like meat.", ger: "Ich esse weniger Fleisch, obwohl ich Fleisch eigentlich mag.", category: "No inversion, Kicker", tense: "Präsens" },
+      { eng: "Many pupils recycle paper since they are environmentally aware.", ger: "Viele Schüler recyceln Papier, da sie umweltbewusst sind.", category: "No inversion, Kicker", tense: "Präsens" },
+      { eng: "I use a cloth bag so that I can avoid plastic bags.", ger: "Ich benutze eine Stofftüte, damit ich Plastiktüten vermeiden kann.", category: "No inversion, Kicker", tense: "Präsens" },
+      { eng: "Our teacher says that recycling is very important.", ger: "Unsere Lehrerin sagt, dass Recycling sehr wichtig ist.", category: "No inversion, Kicker", tense: "Präsens" },
+      { eng: "I switch off the light as soon as I leave my room.", ger: "Ich schalte das Licht aus, sobald ich mein Zimmer verlasse.", category: "No inversion, Kicker", tense: "Präsens" },
+      { eng: "We save water so that we put less strain on the environment.", ger: "Wir sparen Wasser, sodass wir die Umwelt weniger belasten.", category: "No inversion, Kicker", tense: "Präsens" },
+      { eng: "I take the rubbish out after I sort everything.", ger: "Ich bringe den Müll raus, nachdem ich alles sortiere.", category: "No inversion, Kicker", tense: "Präsens" },
+      { eng: "We stay at home until the traffic jam is over.", ger: "Wir bleiben zu Hause, bis der Verkehrsstau vorbei ist.", category: "No inversion, Kicker", tense: "Präsens" },
+      { eng: "I check my devices before I go to sleep.", ger: "Ich prüfe meine Geräte, bevor ich schlafen gehe.", category: "No inversion, Kicker", tense: "Präsens" },
+      { eng: "The air is polluted because there are too many cars in the city.", ger: "Die Luft ist verschmutzt, weil es in der Stadt zu viele Autos gibt.", category: "No inversion, Kicker", tense: "Präsens" },
+      { eng: "We plant trees so that we do not lose the rainforest completely.", ger: "Wir pflanzen Bäume, damit wir den Regenwald nicht ganz verlieren.", category: "No inversion, Kicker", tense: "Präsens" },
+      { eng: "Many animal species die out when people destroy their habitats.", ger: "Viele Tierarten sterben aus, wenn Menschen ihre Lebensräume zerstören.", category: "No inversion, Kicker", tense: "Präsens" },
+      { eng: "I am afraid while I read reports about forest fires.", ger: "Ich habe Angst, während ich Berichte über Waldbrände lese.", category: "No inversion, Kicker", tense: "Präsens" },
+      { eng: "The temperatures are rising faster than before.", ger: "Die Temperaturen steigen schneller, als früher.", category: "No inversion, Kicker", tense: "Präsens" },
+      { eng: "I think it is awful although some people do not take the problem seriously.", ger: "Ich finde es schlimm, obwohl manche Leute das Problem nicht ernst nehmen.", category: "No inversion, Kicker", tense: "Präsens" },
+      { eng: "We know that acid rain damages nature.", ger: "Wir wissen, dass saurer Regen die Natur schädigt.", category: "No inversion, Kicker", tense: "Präsens" },
+      
+      // No inversion, Kicker — Perfekt
+      { eng: "Yesterday I collected glass because I wanted to do something for the environment.", ger: "Ich habe gestern Glas gesammelt, weil ich etwas für die Umwelt tun wollte.", category: "No inversion, Kicker", tense: "Perfekt" },
+      { eng: "We left the car behind when we did short journeys.", ger: "Wir haben das Auto stehen lassen, wenn wir kurze Strecken gemacht haben.", category: "No inversion, Kicker", tense: "Perfekt" },
+      { eng: "My brother closed the window while I switched off the light.", ger: "Mein Bruder hat das Fenster geschlossen, während ich das Licht ausgeschaltet habe.", category: "No inversion, Kicker", tense: "Perfekt" },
+      { eng: "The weather has become more extreme than many experts expected.", Das: "Das Wetter ist extremer geworden, als viele Experten erwartet haben.", category: "No inversion, Kicker", tense: "Perfekt" },
+      { eng: "I used less water although I wanted to have a long shower.", ger: "Ich habe weniger Wasser benutzt, obwohl ich lange duschen wollte.", category: "No inversion, Kicker", tense: "Perfekt" },
+      { eng: "Our class collected rubbish since the park had been very dirty.", ger: "Unsere Klasse hat Müll gesammelt, da der Park sehr schmutzig gewesen ist.", category: "No inversion, Kicker", tense: "Perfekt" },
+      { eng: "I used my mobile for longer so that I did not have to buy a new device.", ger: "Ich habe mein Handy länger benutzt, damit ich kein neues Gerät kaufen musste.", category: "No inversion, Kicker", tense: "Perfekt" },
+      { eng: "Many people noticed that the world has become warmer and warmer.", ger: "Viele Menschen haben bemerkt, dass die Welt immer wärmer geworden ist.", category: "No inversion, Kicker", tense: "Perfekt" },
+      { eng: "I went home immediately as soon as the tornado started.", ger: "Ich bin sofort nach Hause gegangen, sobald der Tornado begonnen hat.", category: "No inversion, Kicker", tense: "Perfekt" },
+      { eng: "We recycled more so that less plastic ended up in the rubbish.", ger: "Wir haben mehr recycelt, sodass weniger Plastik im Müll gelandet ist.", category: "No inversion, Kicker", tense: "Perfekt" },
+      { eng: "I switched off the light after I had read my book.", ger: "Ich habe das Licht ausgeschaltet, nachdem ich mein Buch gelesen habe.", category: "No inversion, Kicker", tense: "Perfekt" },
+      { eng: "We waited until the rain stopped.", ger: "Wir haben gewartet, bis der Regen aufgehört hat.", category: "No inversion, Kicker", tense: "Perfekt" },
+      { eng: "I bought a cloth bag before I went to the supermarket.", ger: "Ich habe eine Stofftüte gekauft, bevor ich in den Supermarkt gegangen bin.", category: "No inversion, Kicker", tense: "Perfekt" },
+      { eng: "The city looked cleaner because many people took part in recycling.", ger: "Die Stadt hat sauberer ausgesehen, weil viele Leute am Recycling teilgenommen haben.", category: "No inversion, Kicker", tense: "Perfekt" },
+      { eng: "We planted trees so that more animals had a habitat.", ger: "Wir haben Bäume gepflanzt, damit mehr Tiere einen Lebensraum gehabt haben.", category: "No inversion, Kicker", tense: "Perfekt" },
+      { eng: "Many people used public transport when petrol was expensive.", ger: "Viele Menschen haben öffentliche Verkehrsmittel benutzt, wenn Benzin teuer gewesen ist.", category: "No inversion, Kicker", tense: "Perfekt" },
+      { eng: "I watched a report while my friends talked about floods.", ger: "Ich habe einen Bericht gesehen, während meine Freunde über Überschwemmungen gesprochen haben.", category: "No inversion, Kicker", tense: "Perfekt" },
+      { eng: "The number of forest fires has been higher than people had hoped.", ger: "Die Zahl der Waldbrände ist höher gewesen, als man gehofft hat.", category: "No inversion, Kicker", tense: "Perfekt" },
+      { eng: "I was pleased although the project took a lot of work.", ger: "Ich habe mich gefreut, obwohl das Projekt viel Arbeit gemacht hat.", category: "No inversion, Kicker", tense: "Perfekt" },
+      { eng: "Our teacher explained that oil slicks are very dangerous for animals.", ger: "Unsere Lehrerin hat erklärt, dass Ölteppiche sehr gefährlich für Tiere sind.", category: "No inversion, Kicker", tense: "Perfekt" },
+      
+      // No inversion, Kicker — Imperfekt
+      { eng: "I wanted to protect the environment because plastic was a big problem.", ger: "Ich wollte die Umwelt schützen, weil Plastik ein großes Problem war.", category: "No inversion, Kicker", tense: "Imperfekt" },
+      { eng: "We had to walk when the bus was too late.", ger: "Wir mussten zu Fuß gehen, wenn der Bus zu spät war.", category: "No inversion, Kicker", tense: "Imperfekt" },
+      { eng: "My sister wanted to shower while my brother wanted to have a bath.", ger: "Meine Schwester wollte duschen, während mein Bruder baden wollte.", category: "No inversion, Kicker", tense: "Imperfekt" },
+      { eng: "The situation was worse than many people had thought.", ger: "Die Situation war schlimmer, als viele Menschen gedacht haben.", category: "No inversion, Kicker", tense: "Imperfekt" },
+      { eng: "I wanted to eat less meat although that was difficult at the beginning.", ger: "Ich wollte weniger Fleisch essen, obwohl das am Anfang schwer war.", category: "No inversion, Kicker", tense: "Imperfekt" },
+      { eng: "Many families had to save because energy was very expensive.", ger: "Viele Familien mussten sparen, da Energie sehr teuer war.", category: "No inversion, Kicker", tense: "Imperfekt" },
+      { eng: "I wanted to switch off the light so that we could save electricity.", ger: "Ich wollte das Licht ausschalten, damit wir Strom sparen konnten.", category: "No inversion, Kicker", tense: "Imperfekt" },
+      { eng: "Our teacher said that recycling was very important.", ger: "Unser Lehrer sagte, dass Recycling sehr wichtig war.", category: "No inversion, Kicker", tense: "Imperfekt" },
+      { eng: "I had to go home as soon as the weather was bad.", ger: "Ich musste nach Hause gehen, sobald das Wetter schlecht war.", category: "No inversion, Kicker", tense: "Imperfekt" },
+      { eng: "There was less rubbish so that the school playground was cleaner.", ger: "Es gab weniger Müll, sodass der Schulhof sauberer war.", category: "No inversion, Kicker", tense: "Imperfekt" },
+      { eng: "I was able to watch television after my homework was finished.", ger: "Ich konnte fernsehen, nachdem meine Hausaufgaben fertig waren.", category: "No inversion, Kicker", tense: "Imperfekt" },
+      { eng: "We had to wait until the traffic jam was over.", ger: "Wir mussten warten, bis der Verkehrsstau vorbei war.", category: "No inversion, Kicker", tense: "Imperfekt" },
+      { eng: "I wanted to buy a cloth bag before I went into town.", ger: "Ich wollte eine Stofftüte kaufen, bevor ich in die Stadt ging.", category: "No inversion, Kicker", tense: "Imperfekt" },
+      { eng: "The air was not clean because there were so many cars.", ger: "Die Luft war nicht sauber, weil es so viele Autos gab.", category: "No inversion, Kicker", tense: "Imperfekt" },
+      { eng: "We wanted to plant trees so that the park was nicer.", ger: "Wir wollten Bäume pflanzen, damit der Park schöner war.", category: "No inversion, Kicker", tense: "Imperfekt" },
+      { eng: "Many animal species had to suffer when people destroyed the rainforest.", ger: "Viele Tierarten mussten leiden, wenn Menschen den Regenwald zerstörten.", category: "No inversion, Kicker", tense: "Imperfekt" },
+      { eng: "I was afraid while there were reports about earthquakes on television.", ger: "Ich hatte Angst, während es im Fernsehen Berichte über Erdbeben gab.", category: "No inversion, Kicker", tense: "Imperfekt" },
+      { eng: "The earth was warmer than it had been before.", ger: "Die Erde war wärmer, als sie früher war.", category: "No inversion, Kicker", tense: "Imperfekt" },
+      { eng: "I could understand the problem although I was still young.", ger: "Ich konnte das Problem verstehen, obwohl ich noch jung war.", category: "No inversion, Kicker", tense: "Imperfekt" },
+      { eng: "There were many floods because the climate was not stable.", ger: "Es gab viele Überschwemmungen, da das Klima nicht stabil war.", category: "No inversion, Kicker", tense: "Imperfekt" },
+      
+      // No inversion, Kicker — Futur
+      { eng: "Tomorrow I will recycle paper because I want to protect the environment.", ger: "Ich werde morgen Papier recyceln, weil ich die Umwelt schützen will.", category: "No inversion, Kicker", tense: "Futur" },
+      { eng: "We will take the bus when we go into town.", ger: "Wir werden den Bus nehmen, wenn wir in die Stadt fahren.", category: "No inversion, Kicker", tense: "Futur" },
+      { eng: "My brother will switch off the light while I close the windows.", ger: "Mein Bruder wird das Licht ausschalten, während ich die Fenster schliesse.", category: "No inversion, Kicker", tense: "Futur" },
+      { eng: "The world will become hotter than many people believe today.", ger: "Die Welt wird heisser werden, als viele Leute heute glauben.", category: "No inversion, Kicker", tense: "Futur" },
+      { eng: "I will buy less plastic although that will sometimes be inconvenient.", ger: "Ich werde weniger Plastik kaufen, obwohl das manchmal unpraktisch sein wird.", category: "No inversion, Kicker", tense: "Futur" },
+      { eng: "Many people will shop locally since that will be better for the environment.", ger: "Viele Menschen werden regional einkaufen, da das besser für die Umwelt sein wird.", category: "No inversion, Kicker", tense: "Futur" },
+      { eng: "I will take shorter showers so that I can save water.", ger: "Ich werde kürzer duschen, damit ich Wasser sparen kann.", category: "No inversion, Kicker", tense: "Futur" },
+      { eng: "Our teacher will explain that renewable energies will be important.", ger: "Unsere Lehrerin wird erklären, dass erneuerbare Energien wichtig sein werden.", category: "No inversion, Kicker", tense: "Futur" },
+      { eng: "I will help immediately as soon as I see rubbish on the ground.", ger: "Ich werde sofort helfen, sobald ich den Müll auf dem Boden sehe.", category: "No inversion, Kicker", tense: "Futur" },
+      { eng: "We will plant more trees so that the air will become cleaner.", ger: "Wir werden mehr Bäume pflanzen, sodass die Luft sauberer werden wird.", category: "No inversion, Kicker", tense: "Futur" },
+      { eng: "I will put my mobile away after I have read the news.", ger: "Ich werde das Handy weglegen, nachdem ich die Nachrichten gelesen haben werde.", category: "No inversion, Kicker", tense: "Futur" },
+      { eng: "We will stay here until the heavy rain is over.", ger: "Wir werden hier bleiben, bis der starke Regen vorbei sein wird.", category: "No inversion, Kicker", tense: "Futur" },
+      { eng: "I will turn off the light before I leave the house.", ger: "Ich werde das Licht ausmachen, bevor ich das Haus verlassen werde.", category: "No inversion, Kicker", tense: "Futur" },
+      { eng: "The city will become greener because more people will live in an environmentally aware way.", ger: "Die Stadt wird grüner werden, weil mehr Menschen umweltbewusst leben werden.", category: "No inversion, Kicker", tense: "Futur" },
+      { eng: "We will take a cloth bag so that we will not need plastic bags.", ger: "Wir werden eine Stofftüte mitnehmen, damit wir keine Plastiktüten brauchen werden.", category: "No inversion, Kicker", tense: "Futur" },
+      { eng: "Many animal species will disappear if we do nothing.", ger: "Viele Tierarten werden verschwinden, wenn wir nichts tun werden.", category: "No inversion, Kicker", tense: "Futur" },
+      { eng: "I will be afraid while I see pictures of forest fires.", ger: "Ich werde Angst haben, während ich Bilder von Waldbränden sehen werde.", category: "No inversion, Kicker", tense: "Futur" },
+      { eng: "The temperatures will rise faster than will be good for the earth.", ger: "Die Temperaturen werden schneller steigen, als es gut für die Erde sein wird.", category: "No inversion, Kicker", tense: "Futur" },
+      { eng: "I will be pleased although the way to school will be longer if I walk.", ger: "Ich werde mich freuen, obwohl der Weg zur Schule länger sein wird, wenn ich zu Fuß gehe.", category: "No inversion, Kicker", tense: "Futur" },
+      { eng: "We will see that recycling will become even more important in the future.", ger: "Wir werden sehen, dass Recycling in Zukunft noch wichtiger werden wird.", category: "No inversion, Kicker", tense: "Futur" },
+      
+      // No inversion, Kicker — Konditional
+      { eng: "I would recycle more because I would like to protect the environment better.", ger: "Ich würde mehr recyceln, weil ich die Umwelt gern besser schützen würde.", category: "No inversion, Kicker", tense: "Konditional" },
+      { eng: "We would take the train if it were cheaper.", ger: "Wir würden den Zug nehmen, wenn er billiger wäre.", category: "No inversion, Kicker", tense: "Konditional" },
+      { eng: "My father would leave the car behind while my mother would go by bike.", ger: "Mein Vater würde das Auto stehen lassen, während meine Mutter mit dem Fahrrad fahren würde.", category: "No inversion, Kicker", tense: "Konditional" },
+      { eng: "The world would be safer than it is now if everyone were more environmentally aware.", ger: "Die Welt wäre sicherer, als sie jetzt ist, wenn alle umweltbewusster wären.", category: "No inversion, Kicker", tense: "Konditional" },
+      { eng: "I would eat less meat although I find meat quite tasty.", ger: "Ich würde weniger Fleisch essen, obwohl ich Fleisch ziemlich lecker finde.", category: "No inversion, Kicker", tense: "Konditional" },
+      { eng: "Many people would shop locally since that would help the environment.", ger: "Viele Menschen würden regional einkaufen, da das der Umwelt helfen würde.", category: "No inversion, Kicker", tense: "Konditional" },
+      { eng: "I would always switch off the light so that I could save more electricity.", ger: "Ich würde das Licht immer ausschalten, damit ich mehr Strom sparen könnte.", category: "No inversion, Kicker", tense: "Konditional" },
+      { eng: "Our teacher would say that everyone could do something.", ger: "Unsere Lehrerin würde sagen, dass jeder etwas tun könnte.", category: "No inversion, Kicker", tense: "Konditional" },
+      { eng: "I would help immediately as soon as I saw polluted water.", ger: "Ich würde sofort helfen, sobald ich verschmutztes Wasser sehen würde.", category: "No inversion, Kicker", tense: "Konditional" },
+      { eng: "We would use less plastic so that the seas would be cleaner.", ger: "Wir würden weniger Plastik benutzen, sodass die Meere sauberer wären.", category: "No inversion, Kicker", tense: "Konditional" },
+      { eng: "I would take the bottles away after I had collected them.", ger: "Ich würde die Flaschen wegbringen, nachdem ich sie gesammelt hätte.", category: "No inversion, Kicker", tense: "Konditional" },
+      { eng: "We would stay at home until the tornado was over.", ger: "Wir würden zu Hause bleiben, bis der Tornado vorbei wäre.", category: "No inversion, Kicker", tense: "Konditional" },
+      { eng: "I would buy a cloth bag before I used plastic bags again.", ger: "Ich würde eine Stofftüte kaufen, bevor ich wieder Plastiktüten benutzen würde.", category: "No inversion, Kicker", tense: "Konditional" },
+      { eng: "The air would be better because there would be less traffic.", ger: "Die Luft wäre besser, weil es weniger Verkehr geben würde.", category: "No inversion, Kicker", tense: "Konditional" },
+      
+      // Inversion only — Präsens
+      { eng: "In my opinion, the environment is very important.", ger: "Meiner Meinung nach ist die Umwelt sehr wichtig.", category: "Inversion only", tense: "Präsens" },
+      { eng: "Especially the rainforest is important for the world.", ger: "Vor allem ist der Regenwald für die Welt wichtig.", category: "Inversion only", tense: "Präsens" },
+      { eng: "On the whole, recycling is environmentally friendly.", ger: "Im Großen und Ganzen ist Recycling umweltbewusst.", category: "Inversion only", tense: "Präsens" },
+      { eng: "All in all, plastic bags are bad for the environment.", ger: "Alles in allem sind Plastiktüten schlecht für die Umwelt.", category: "Inversion only", tense: "Präsens" },
+      { eng: "For example, many people use public transport.", ger: "Zum Beispiel benutzen viele Menschen öffentliche Verkehrsmittel.", category: "Inversion only", tense: "Präsens" },
+      { eng: "In general, acid rain is very harmful.", ger: "Im Allgemeinen ist saurer Regen sehr schädlich.", category: "Inversion only", tense: "Präsens" },
+      { eng: "Overall, the earth is warmer today.", ger: "Insgesamt ist die Erde heute wärmer.", category: "Inversion only", tense: "Präsens" },
+      { eng: "Furthermore, we save water and electricity.", ger: "Außerdem sparen wir Wasser und Strom.", category: "Inversion only", tense: "Präsens" },
+      { eng: "Beyond that, many pupils recycle paper and plastic.", ger: "Darüber hinaus recyceln viele Schüler Papier und Plastik.", category: "Inversion only", tense: "Präsens" },
+      { eng: "Therefore, we use a cloth bag.", ger: "Deshalb benutzen wir eine Stofftüte.", category: "Inversion only", tense: "Präsens" },
+      { eng: "That is why many people avoid plastic bags.", ger: "Deswegen vermeiden viele Menschen Plastiktüten.", category: "Inversion only", tense: "Präsens" },
+      { eng: "For this reason, many people shop locally.", ger: "Aus diesem Grund kaufen viele Leute regional ein.", category: "Inversion only", tense: "Präsens" },
+      { eng: "Consequently, the temperature is rising globally.", ger: "Folglich steigt die Temperatur global.", category: "Inversion only", tense: "Präsens" },
+      { eng: "However, coal is not ecological.", ger: "Jedoch ist Kohle nicht ökologisch.", category: "Inversion only", tense: "Präsens" },
+      { eng: "Nevertheless, some people still use plastic.", ger: "Trotzdem benutzen manche Leute noch Plastik.", category: "Inversion only", tense: "Präsens" },
+      { eng: "However, crude oil is bad for the environment.", ger: "Allerdings ist Erdöl für die Umwelt schlecht.", category: "Inversion only", tense: "Präsens" },
+      { eng: "By contrast, renewable energies are clean.", ger: "Dagegen sind erneuerbare Energien sauber.", category: "Inversion only", tense: "Präsens" },
+      { eng: "Hopefully, we will soon protect more animal species.", ger: "Hoffentlich schützen wir bald mehr Tierarten.", category: "Inversion only", tense: "Präsens" },
+      { eng: "Today, we are planting trees.", ger: "Heute pflanzen wir Bäume.", category: "Inversion only", tense: "Präsens" },
+      { eng: "Tomorrow, we will shop seasonally.", ger: "Morgen kaufen wir saisonal ein.", category: "Inversion only", tense: "Präsens" },
+      
+      // Inversion only — Perfekt
+      { eng: "Yesterday, I recycled paper.", ger: "Gestern habe ich Papier recycelt.", category: "Inversion only", tense: "Perfekt" },
+      { eng: "Recently, we saved water.", ger: "Neulich haben wir Wasser gespart.", category: "Inversion only", tense: "Perfekt" },
+      { eng: "Luckily, many pupils avoided plastic bags.", ger: "Zum Glück haben viele Schüler Plastiktüten vermieden.", category: "Inversion only", tense: "Perfekt" },
+      { eng: "Unfortunately, the temperature has risen.", ger: "Leider ist die Temperatur gestiegen.", category: "Inversion only", tense: "Perfekt" },
+      { eng: "Furthermore, we switched off the light.", ger: "Außerdem haben wir das Licht ausgeschaltet.", category: "Inversion only", tense: "Perfekt" },
+      { eng: "After that, we switched off the devices.", ger: "Danach haben wir die Geräte ausgeschaltet.", category: "Inversion only", tense: "Perfekt" },
+      { eng: "Before that, we saved electricity.", ger: "Zuvor haben wir Strom gespart.", category: "Inversion only", tense: "Perfekt" },
+      { eng: "Therefore, we used a cloth bag.", ger: "Deshalb haben wir eine Stofftüte benutzt.", category: "Inversion only", tense: "Perfekt" },
+      { eng: "For this reason, we shopped locally.", ger: "Aus diesem Grund haben wir regional eingekauft.", category: "Inversion only", tense: "Perfekt" },
+      { eng: "As a result, many people used public transport.", ger: "Folglich haben viele Menschen öffentliche Verkehrsmittel benutzt.", category: "Inversion only", tense: "Perfekt" },
+      { eng: "In general, the earth has warmed up.", ger: "Im Allgemeinen hat sich die Erde erwärmt.", category: "Inversion only", tense: "Perfekt" },
+      { eng: "Overall, recycling worked well.", ger: "Insgesamt hat Recycling gut funktioniert.", category: "Inversion only", tense: "Perfekt" },
+      { eng: "Beyond that, we ate less meat.", ger: "Darüber hinaus haben wir weniger Fleisch gegessen.", category: "Inversion only", tense: "Perfekt" },
+      { eng: "Perhaps, we used too much plastic.", ger: "Vielleicht haben wir zu viel Plastik benutzt.", category: "Inversion only", tense: "Perfekt" },
+      { eng: "Today, we planted trees.", ger: "Heute haben wir Bäume gepflanzt.", category: "Inversion only", tense: "Perfekt" },
+      { eng: "Yesterday, we used less water.", ger: "Gestern haben wir weniger Wasser benutzt.", category: "Inversion only", tense: "Perfekt" },
+      { eng: "Then, we recycled the oil.", ger: "Dann haben wir das Öl recycelt.", category: "Inversion only", tense: "Perfekt" },
+      { eng: "Also, many families saved electricity.", ger: "Auch haben viele Familien Strom gespart.", category: "Inversion only", tense: "Perfekt" },
+      { eng: "Later, we collected plastic.", ger: "Später haben wir Plastik gesammelt.", category: "Inversion only", tense: "Perfekt" },
+      { eng: "One advantage became clear: recycling protected the environment.", ger: "Ein Vorteil hat sich gezeigt: Recycling hat die Umwelt geschützt.", category: "Inversion only", tense: "Perfekt" },
+      
+      // Inversion only — Imperfekt
+      { eng: "Earlier, the air was cleaner.", ger: "Früher war die Luft sauberer.", category: "Inversion only", tense: "Imperfekt" },
+      { eng: "In general, the environment was not so polluted.", ger: "Im Allgemeinen war die Umwelt nicht so verschmutzt.", category: "Inversion only", tense: "Imperfekt" },
+      { eng: "Unfortunately, there was more coal and crude oil.", ger: "Leider gab es mehr Kohle und Erdöl.", category: "Inversion only", tense: "Imperfekt" },
+      { eng: "However, recycling was not so important back then.", ger: "Jedoch war Recycling damals nicht so wichtig.", category: "Inversion only", tense: "Imperfekt" },
+      { eng: "Back then, there was less public transport.", ger: "Damals gab es weniger öffentliche Verkehrsmittel.", category: "Inversion only", tense: "Imperfekt" },
+      { eng: "Therefore, many people had to use the car.", ger: "Deshalb mussten viele Menschen das Auto benutzen.", category: "Inversion only", tense: "Imperfekt" },
+      { eng: "Furthermore, the earth was colder.", ger: "Außerdem war die Erde kälter.", category: "Inversion only", tense: "Imperfekt" },
+      { eng: "By contrast, forest fires were rarer.", ger: "Dagegen waren Waldbrände seltener.", category: "Inversion only", tense: "Imperfekt" },
+      { eng: "For example, there was less plastic.", ger: "Zum Beispiel gab es weniger Plastik.", category: "Inversion only", tense: "Imperfekt" },
+      { eng: "Nevertheless, people had to save water.", ger: "Trotzdem musste man Wasser sparen.", category: "Inversion only", tense: "Imperfekt" },
+      { eng: "However, acid rain was a problem.", ger: "Allerdings war saurer Regen ein Problem.", category: "Inversion only", tense: "Imperfekt" },
+      { eng: "On the one hand, wood was useful.", ger: "Auf der einen Seite war Holz nützlich.", category: "Inversion only", tense: "Imperfekt" },
+      { eng: "On the other hand, there was a lot of pollution.", ger: "Auf der anderen Seite gab es viel Verschmutzung.", category: "Inversion only", tense: "Imperfekt" },
+      { eng: "Moreover, many families had to save electricity.", ger: "Zudem mussten viele Familien Strom sparen.", category: "Inversion only", tense: "Imperfekt" },
+      { eng: "For this reason, I wanted to protect the environment.", ger: "Aus diesem Grund wollte ich die Umwelt schützen.", category: "Inversion only", tense: "Imperfekt" },
+      { eng: "Consequently, there was less water.", ger: "Folglich gab es weniger Wasser.", category: "Inversion only", tense: "Imperfekt" },
+      { eng: "Perhaps, the world was cleaner back then.", ger: "Vielleicht war die Welt damals sauberer.", category: "Inversion only", tense: "Imperfekt" },
+      { eng: "Hopefully, people could save more animal species.", ger: "Hoffentlich konnte man mehr Tierarten retten.", category: "Inversion only", tense: "Imperfekt" },
+      { eng: "Recently, there was a forest fire.", ger: "Neulich gab es einen Waldbrand.", category: "Inversion only", tense: "Imperfekt" },
+      { eng: "Yesterday, I had to save electricity.", ger: "Gestern musste ich Strom sparen.", category: "Inversion only", tense: "Imperfekt" },
+      
+      // Inversion only — Futur
+      { eng: "Tomorrow, I will recycle paper.", ger: "Morgen werde ich Papier recyceln.", category: "Inversion only", tense: "Futur" },
+      { eng: "Hopefully, we will protect the environment.", ger: "Hoffentlich werden wir die Umwelt schützen.", category: "Inversion only", tense: "Futur" },
+      { eng: "Therefore, we will use less plastic.", ger: "Deshalb werden wir weniger Plastik benutzen.", category: "Inversion only", tense: "Futur" },
+      { eng: "Furthermore, we will save water.", ger: "Außerdem werden wir Wasser sparen.", category: "Inversion only", tense: "Futur" },
+      { eng: "Beyond that, many people will shop locally.", ger: "Darüber hinaus werden viele Leute regional einkaufen.", category: "Inversion only", tense: "Futur" },
+      { eng: "For example, we will use a cloth bag.", ger: "Zum Beispiel werden wir eine Stofftüte benutzen.", category: "Inversion only", tense: "Futur" },
+      { eng: "Overall, the earth will become warmer.", ger: "Insgesamt wird die Erde wärmer werden.", category: "Inversion only", tense: "Futur" },
+      { eng: "In general, more people will recycle.", ger: "Im Allgemeinen werden mehr Menschen recyceln.", category: "Inversion only", tense: "Futur" },
+      { eng: "However, coal will continue to be a problem.", ger: "Jedoch wird Kohle weiter ein Problem sein.", category: "Inversion only", tense: "Futur" },
+      { eng: "Nevertheless, we will plant trees.", ger: "Trotzdem werden wir Bäume pflanzen.", category: "Inversion only", tense: "Futur" },
+      { eng: "However, some people will continue to use plastic.", ger: "Allerdings werden manche Leute weiter Plastik benutzen.", category: "Inversion only", tense: "Futur" },
+      { eng: "By contrast, renewable energies will remain clean.", ger: "Dagegen werden erneuerbare Energien sauber bleiben.", category: "Inversion only", tense: "Futur" },
+      { eng: "For this reason, we will use public transport.", ger: "Aus diesem Grund werden wir öffentliche Verkehrsmittel benutzen.", category: "Inversion only", tense: "Futur" },
+      { eng: "Consequently, pollution will go down.", ger: "Folglich wird die Verschmutzung sinken.", category: "Inversion only", tense: "Futur" },
+      { eng: "Perhaps, we will eat less meat.", ger: "Vielleicht werden wir weniger Fleisch essen.", category: "Inversion only", tense: "Futur" },
+      { eng: "Today, I will switch off the light.", ger: "Heute werde ich das Licht ausschalten.", category: "Inversion only", tense: "Futur" },
+      { eng: "Later, I will switch off the devices.", ger: "Später werde ich die Geräte ausschalten.", category: "Inversion only", tense: "Futur" },
+      { eng: "After that, we will shop seasonally.", ger: "Danach werden wir saisonal einkaufen.", category: "Inversion only", tense: "Futur" },
+      { eng: "Moreover, we will save electricity.", ger: "Zudem werden wir Strom sparen.", category: "Inversion only", tense: "Futur" },
+      { eng: "One advantage will be clear: recycling will protect the environment.", ger: "Ein Vorteil wird klar sein: Recycling wird die Umwelt schützen.", category: "Inversion only", tense: "Futur" },
+      
+      // Inversion only — Konditional
+      { eng: "In my opinion, recycling would protect the environment.", ger: "Meiner Meinung nach würde Recycling die Umwelt schützen.", category: "Inversion only", tense: "Konditional" },
+      { eng: "Perhaps, we would use less plastic.", ger: "Vielleicht würden wir weniger Plastik benutzen.", category: "Inversion only", tense: "Konditional" },
+      { eng: "Hopefully, more people would save water.", ger: "Hoffentlich würden mehr Menschen Wasser sparen.", category: "Inversion only", tense: "Konditional" },
+      { eng: "Therefore, we would use a cloth bag.", ger: "Deshalb würden wir eine Stofftüte benutzen.", category: "Inversion only", tense: "Konditional" },
+      { eng: "Furthermore, we would use public transport.", ger: "Außerdem würden wir öffentliche Verkehrsmittel benutzen.", category: "Inversion only", tense: "Konditional" },
+      { eng: "Beyond that, we would shop locally.", ger: "Darüber hinaus würden wir regional einkaufen.", category: "Inversion only", tense: "Konditional" },
+      { eng: "For example, we would plant trees.", ger: "Zum Beispiel würden wir Bäume pflanzen.", category: "Inversion only", tense: "Konditional" },
+      { eng: "In general, the world would be cleaner.", ger: "Im Allgemeinen würde die Welt sauberer sein.", category: "Inversion only", tense: "Konditional" },
+      { eng: "Overall, the earth would be less polluted.", ger: "Insgesamt würde die Erde weniger verschmutzt sein.", category: "Inversion only", tense: "Konditional" },
+      { eng: "However, crude oil would still be a problem.", ger: "Jedoch würde Erdöl weiter ein Problem sein.", category: "Inversion only", tense: "Konditional" },
+      { eng: "Nevertheless, we would eat less meat.", ger: "Trotzdem würden wir weniger Fleisch essen.", category: "Inversion only", tense: "Konditional" },
+      { eng: "However, some people would continue to use plastic.", ger: "Allerdings würden manche Leute Plastik weiter benutzen.", category: "Inversion only", tense: "Konditional" },
+      { eng: "By contrast, renewable energies would be better.", ger: "Dagegen würden erneuerbare Energien besser sein.", category: "Inversion only", tense: "Konditional" },
+      { eng: "For this reason, we would save electricity.", ger: "Aus diesem Grund würden wir Strom sparen.", category: "Inversion only", tense: "Konditional" },
+      { eng: "As a result, the temperature would go down.", ger: "Folglich würde die Temperatur sinken.", category: "Inversion only", tense: "Konditional" },
+      { eng: "Luckily, more animal species would survive.", ger: "Zum Glück würden mehr Tierarten überleben.", category: "Inversion only", tense: "Konditional" },
+      { eng: "Unfortunately, there would continue to be forest fires.", ger: "Leider würde es weiter Waldbrände geben.", category: "Inversion only", tense: "Konditional" },
+      { eng: "On the one hand, wood would be useful.", ger: "Auf der einen Seite würde Holz nützlich sein.", category: "Inversion only", tense: "Konditional" },
+      { eng: "On the other hand, coal would destroy the environment.", ger: "Auf der anderen Seite würde Kohle die Umwelt zerstören.", category: "Inversion only", tense: "Konditional" },
+      { eng: "One disadvantage would be clear: plastic would continue to pollute the world.", ger: "Ein Nachteil wäre klar: Plastik würde die Welt weiter verschmutzen.", category: "Inversion only", tense: "Konditional" },
+      
+      // Inversion and Kicker — Präsens
+      { eng: "In my opinion, the environment is very important because it protects our world.", ger: "Meiner Meinung nach ist die Umwelt sehr wichtig, weil sie unsere Welt schützt.", category: "Inversion and Kicker", tense: "Präsens" },
+      { eng: "Especially the rainforest is important because many animal species live there.", ger: "Vor allem ist der Regenwald wichtig, weil viele Tierarten dort leben.", category: "Inversion and Kicker", tense: "Präsens" },
+      { eng: "On the whole, many people recycle paper because they are environmentally aware.", ger: "Im Großen und Ganzen recyceln viele Menschen Papier, weil sie umweltbewusst sind.", category: "Inversion and Kicker", tense: "Präsens" },
+      { eng: "All in all, we use less plastic so that the environment stays clean.", ger: "Alles in allem benutzen wir weniger Plastik, damit die Umwelt sauber bleibt.", category: "Inversion and Kicker", tense: "Präsens" },
+      { eng: "For example, I shop locally when I am in the supermarket.", ger: "Zum Beispiel kaufe ich regional ein, wenn ich im Supermarkt bin.", category: "Inversion and Kicker", tense: "Präsens" },
+      { eng: "In general, the earth is warmer than many people think.", ger: "Im Allgemeinen ist die Erde wärmer, als viele Menschen denken.", category: "Inversion and Kicker", tense: "Präsens" },
+      { eng: "Overall, we save electricity by switching off the devices.", ger: "Insgesamt sparen wir Strom, indem wir die Geräte ausschalten.", category: "Inversion and Kicker", tense: "Präsens" },
+      { eng: "Furthermore, we use public transport although that sometimes takes longer.", ger: "Außerdem benutzen öffentliche Verkehrsmittel, obwohl das manchmal länger dauert.", category: "Inversion and Kicker", tense: "Präsens" },
+      { eng: "Beyond that, we plant trees so that more animal species are protected.", ger: "Darüber hinaus pflanzen Bäume, damit mehr Tierarten geschützt werden.", category: "Inversion and Kicker", tense: "Präsens" },
+      { eng: "Therefore, I use a cloth bag because I want to avoid plastic bags.", ger: "Deshalb benutze ich eine Stofftüte, weil ich Plastiktüten vermeiden will.", category: "Inversion and Kicker", tense: "Präsens" },
+      { eng: "That is why I eat less meat since that is better for the environment.", ger: "Deswegen esse ich weniger Fleisch, da das besser für die Umwelt ist.", category: "Inversion and Kicker", tense: "Präsens" },
+      { eng: "For this reason, I switch off the light as soon as I leave my room.", ger: "Aus diesem Grund schalte ich das Licht aus, sobald ich mein Zimmer verlasse.", category: "Inversion and Kicker", tense: "Präsens" },
+      { eng: "Consequently, the temperature is rising because the greenhouse effect is getting stronger.", ger: "Folglich steigt die Temperatur, weil der Treibhauseffekt stärker wird.", category: "Inversion and Kicker", tense: "Präsens" },
+      { eng: "However, crude oil is bad although it is still often used.", ger: "Jedoch ist Erdöl schlecht, obwohl es noch oft benutzt wird.", category: "Inversion and Kicker", tense: "Präsens" },
+      { eng: "Nevertheless, some people do not recycle although recycling is important.", ger: "Trotzdem recyceln manche Leute nicht, obwohl Recycling wichtig ist.", category: "Inversion and Kicker", tense: "Präsens" },
+      { eng: "However, coal is cheap although it pollutes the environment.", ger: "Allerdings ist Kohle billig, obwohl sie die Umwelt verschmutzt.", category: "Inversion and Kicker", tense: "Präsens" },
+      { eng: "By contrast, renewable energies are clean because they are ecological.", ger: "Dagegen sind erneuerbare Energien sauber, weil sie ökologisch sind.", category: "Inversion and Kicker", tense: "Präsens" },
+      { eng: "Perhaps, we will save the environment if more people join in.", ger: "Vielleicht retten wir die Umwelt, wenn mehr Menschen mitmachen.", category: "Inversion and Kicker", tense: "Präsens" },
+      { eng: "Hopefully, we will soon protect more animal species before they die out.", ger: "Hoffentlich schützen wir bald mehr Tierarten, bevor sie aussterben.", category: "Inversion and Kicker", tense: "Präsens" },
+      { eng: "Today, I collect plastic after I recycle paper.", ger: "Heute sammle ich Plastik, nachdem ich Papier recycele.", category: "Inversion and Kicker", tense: "Präsens" },
+      
+      // Inversion and Kicker — Perfekt
+      { eng: "Yesterday, I recycled paper because I wanted to protect the environment.", ger: "Gestern habe ich Papier recycelt, weil ich die Umwelt schützen wollte.", category: "Inversion and Kicker", tense: "Perfekt" },
+      { eng: "Recently, we saved water by taking shorter showers.", ger: "Neulich haben wir Wasser gespart, indem wir kürzer geduscht haben.", category: "Inversion and Kicker", tense: "Perfekt" },
+      { eng: "Luckily, many people used public transport because petrol was expensive.", ger: "Zum Glück haben viele Menschen öffentliche Verkehrsmittel benutzt, weil Benzin teuer gewesen ist.", category: "Inversion and Kicker", tense: "Perfekt" },
+      { eng: "Unfortunately, the temperature has risen because the greenhouse effect has become stronger.", ger: "Leider ist die Temperatur gestiegen, weil der Treibhauseffekt stärker geworden ist.", category: "Inversion and Kicker", tense: "Perfekt" },
+      { eng: "Furthermore, we switched off the light before we left the house.", ger: "Außerdem haben wir das Licht ausgeschaltet, bevor wir das Haus verlassen haben.", category: "Inversion and Kicker", tense: "Perfekt" },
+      { eng: "After that, we switched off the devices so that we saved electricity.", ger: "Danach haben wir die Geräte ausgeschaltet, damit wir Strom gespart haben.", category: "Inversion and Kicker", tense: "Perfekt" },
+      { eng: "Before that, we collected plastic after we recycled paper.", ger: "Zuvor haben wir Plastik gesammelt, nachdem wir Papier recycelt haben.", category: "Inversion and Kicker", tense: "Perfekt" },
+      { eng: "Therefore, we used a cloth bag because we wanted to avoid plastic bags.", ger: "Deshalb haben wir eine Stofftüte benutzt, weil wir Plastiktüten vermeiden wollten.", category: "Inversion and Kicker", tense: "Perfekt" },
+      { eng: "For this reason, we shopped locally since that was more ecological.", ger: "Aus diesem Grund haben wir regional eingekauft, da das ökologischer gewesen ist.", category: "Inversion and Kicker", tense: "Perfekt" },
+      { eng: "As a result, many families saved electricity because energy was expensive.", ger: "Folglich haben viele Familien Strom gespart, weil Energie teuer gewesen ist.", category: "Inversion and Kicker", tense: "Perfekt" },
+      { eng: "In general, the earth has warmed up because there has been more pollution.", ger: "Im Allgemeinen hat sich die Erde erwärmt, weil es mehr Verschmutzung gegeben hat.", category: "Inversion and Kicker", tense: "Perfekt" },
+      { eng: "Overall, we ate less meat although that was not always easy.", ger: "Insgesamt haben wir weniger Fleisch gegessen, obwohl das nicht immer leicht gewesen ist.", category: "Inversion and Kicker", tense: "Perfekt" },
+      { eng: "Beyond that, we planted trees so that more animals had a habitat.", ger: "Darüber hinaus haben wir Bäume gepflanzt, damit mehr Tiere einen Lebensraum gehabt haben.", category: "Inversion and Kicker", tense: "Perfekt" },
+      { eng: "Perhaps, we used too much plastic when we were younger.", ger: "Vielleicht haben wir zu viel Plastik benutzt, als wir jünger gewesen sind.", category: "Inversion and Kicker", tense: "Perfekt" },
+      { eng: "Today, I switched off the light as soon as I left the room.", ger: "Heute habe ich das Licht ausgeschaltet, sobald ich das Zimmer verlassen habe.", category: "Inversion and Kicker", tense: "Perfekt" },
+      { eng: "Yesterday, we used less water because we only showered.", ger: "Gestern haben wir weniger Wasser benutzt, weil wir nur geduscht haben.", category: "Inversion and Kicker", tense: "Perfekt" },
+      { eng: "Then, we avoided oil after we talked about the environment.", ger: "Dann haben wir Öl vermieden, nachdem wir über die Umwelt gesprochen haben.", category: "Inversion and Kicker", tense: "Perfekt" },
+      { eng: "Also, many pupils recycled paper although they had little time.", ger: "Auch haben viele Schüler Papier recycelt, obwohl sie wenig Zeit gehabt haben.", category: "Inversion and Kicker", tense: "Perfekt" },
+      { eng: "Later, we collected plastic while other pupils collected glass.", ger: "Später haben wir Plastik gesammelt, während andere Schüler Glas gesammelt haben.", category: "Inversion and Kicker", tense: "Perfekt" },
+      { eng: "One advantage became clear, that recycling protected the environment.", ger: "Ein Vorteil hat sich gezeigt, dass Recycling die Umwelt geschützt hat.", category: "Inversion and Kicker", tense: "Perfekt" },
+      
+      // Inversion and Kicker — Imperfekt
+      { eng: "Earlier, the air was cleaner because there was less traffic.", ger: "Früher war die Luft sauberer, weil es weniger Verkehr gab.", category: "Inversion and Kicker", tense: "Imperfekt" },
+      { eng: "In general, the environment was not so polluted although there were also problems back then.", ger: "Im Allgemeinen war die Umwelt nicht so verschmutzt, obwohl es auch damals Probleme gab.", category: "Inversion and Kicker", tense: "Imperfekt" },
+      { eng: "Unfortunately, there was more coal because renewable energies were not so important.", ger: "Leider gab es mehr Kohle, weil erneuerbare Energien nicht so wichtig waren.", category: "Inversion and Kicker", tense: "Imperfekt" },
+      { eng: "However, recycling was rare although paper was very important.", ger: "Jedoch war Recycling selten, obwohl Papier sehr wichtig war.", category: "Inversion and Kicker", tense: "Imperfekt" },
+      { eng: "Back then, there was less public transport so many people had to use the car.", ger: "Damals gab es weniger öffentliche Verkehrsmittel, sodass viele Menschen das Auto benutzen mussten.", category: "Inversion and Kicker", tense: "Imperfekt" },
+      { eng: "Therefore, many families had to save electricity because energy was expensive.", ger: "Deshalb mussten viele Familien Strom sparen, weil Energie teuer war.", category: "Inversion and Kicker", tense: "Imperfekt" },
+      { eng: "Furthermore, the earth was colder than it is today.", ger: "Außerdem war die Erde kälter, als sie heute ist.", category: "Inversion and Kicker", tense: "Imperfekt" },
+      { eng: "By contrast, forest fires were rarer although there was already drought.", ger: "Dagegen waren Waldbrände seltener, obwohl es schon Dürre gab.", category: "Inversion and Kicker", tense: "Imperfekt" },
+      { eng: "For example, there was less plastic because plastic material was not used so often yet.", ger: "Zum Beispiel gab es weniger Plastik, weil Kunststoff noch nicht so oft benutzt wurde.", category: "Inversion and Kicker", tense: "Imperfekt" },
+      { eng: "Nevertheless, people had to save water when there was drought.", ger: "Trotzdem musste man Wasser sparen, wenn es Dürre gab.", category: "Inversion and Kicker", tense: "Imperfekt" },
+      { eng: "However, acid rain was a problem because the air was polluted.", ger: "Allerdings war saurer Regen ein Problem, weil die Luft verschmutzt war.", category: "Inversion and Kicker", tense: "Imperfekt" },
+      { eng: "On the one hand, wood was useful because people could often use it.", ger: "Auf der einen Seite war Holz nützlich, weil man es oft benutzen konnte.", category: "Inversion and Kicker", tense: "Imperfekt" },
+      { eng: "On the other hand, there was a lot of pollution since many devices needed energy.", ger: "Auf der anderen Seite gab es viel Verschmutzung, da viele Geräte Energie brauchten.", category: "Inversion and Kicker", tense: "Imperfekt" },
+      { eng: "Moreover, many people had to eat less meat because it was expensive.", ger: "Zudem mussten viele Menschen weniger Fleisch essen, weil es teuer war.", category: "Inversion and Kicker", tense: "Imperfekt" },
+      { eng: "For this reason, I wanted to protect the environment although I was still young.", ger: "Aus diesem Grund wollte ich die Umwelt schützen, obwohl ich noch jung war.", category: "Inversion and Kicker", tense: "Imperfekt" },
+      { eng: "Consequently, there was less water because there was drought.", ger: "Folglich gab es weniger Wasser, weil es Dürre gab.", category: "Inversion and Kicker", tense: "Imperfekt" },
+      { eng: "Perhaps, the world was cleaner before there was so much plastic.", ger: "Vielleicht war die Welt sauberer, bevor es so viel Plastik gab.", category: "Inversion and Kicker", tense: "Imperfekt" },
+      { eng: "Hopefully, people could save more animal species before they died out.", ger: "Hoffentlich konnte man mehr Tierarten retten, bevor sie ausstarben.", category: "Inversion and Kicker", tense: "Imperfekt" },
+      { eng: "Recently, there was a forest fire after it had been very dry.", ger: "Neulich gab es einen Waldbrand, nachdem es sehr trocken gewesen war.", category: "Inversion and Kicker", tense: "Imperfekt" },
+      { eng: "Yesterday, I had to save electricity because energy was expensive.", ger: "Gestern musste ich Strom sparen, weil die Energie teuer war.", category: "Inversion and Kicker", tense: "Imperfekt" },
+      
+      // Inversion and Kicker — Futur
+      { eng: "Tomorrow, I will recycle paper because I want to protect the environment.", ger: "Morgen werde ich Papier recyceln, weil ich die Umwelt schützen will.", category: "Inversion and Kicker", tense: "Futur" },
+      { eng: "Hopefully, we will protect the environment before it is too late.", ger: "Hoffentlich werden wir die Umwelt schützen, bevor es zu spät sein wird.", category: "Inversion and Kicker", tense: "Futur" },
+      { eng: "Therefore, we will use less plastic so that the world stays cleaner.", ger: "Deshalb werden wir weniger Plastik benutzen, damit die Welt sauberer bleibt.", category: "Inversion and Kicker", tense: "Futur" },
+      { eng: "Furthermore, we will save water when we take shorter showers.", ger: "Außerdem werden wir Wasser sparen, wenn wir kürzer duschen.", category: "Inversion and Kicker", tense: "Futur" },
+      { eng: "Beyond that, many people will shop locally since that will be more ecological.", ger: "Darüber hinaus werden viele Leute regional einkaufen, da das ökologischer sein wird.", category: "Inversion and Kicker", tense: "Futur" },
+      { eng: "For example, we will use a cloth bag because plastic bags are bad.", ger: "Zum Beispiel werden wir eine Stofftüte benutzen, weil Plastiktüten schlecht sind.", category: "Inversion and Kicker", tense: "Futur" },
+      { eng: "Overall, the earth will become warmer if we do nothing.", ger: "Insgesamt wird die Erde wärmer werden, wenn wir nichts tun.", category: "Inversion and Kicker", tense: "Futur" },
+      { eng: "In general, more people will recycle as soon as they understand the problem.", ger: "Im Allgemeinen werden mehr Menschen recyceln, sobald sie das Problem verstehen.", category: "Inversion and Kicker", tense: "Futur" },
+      { eng: "However, coal will remain a problem although renewable energies will be cleaner.", ger: "Jedoch wird Kohle ein Problem bleiben, obwohl erneuerbare Energien sauberer sein werden.", category: "Inversion and Kicker", tense: "Futur" },
+      { eng: "Nevertheless, we will plant trees so that more animal species can live.", ger: "Trotzdem werden wir Bäume pflanzen, damit mehr Tierarten leben können.", category: "Inversion and Kicker", tense: "Futur" },
+      { eng: "However, some people will continue to use plastic although that will be bad for the environment.", ger: "Allerdings werden manche Leute weiter Plastik benutzen, obwohl das schlecht für die Umwelt sein wird.", category: "Inversion and Kicker", tense: "Futur" },
+      { eng: "By contrast, renewable energies will be better because they are clean.", ger: "Dagegen werden erneuerbare Energien besser sein, weil sie sauber sind.", category: "Inversion and Kicker", tense: "Futur" },
+      { eng: "For this reason, we will use public transport when we go into town.", ger: "Aus diesem Grund werden wir öffentliche Verkehrsmittel benutzen, wenn wir in die Stadt fahren.", category: "Inversion and Kicker", tense: "Futur" },
+      { eng: "Consequently, pollution will go down if more people recycle.", ger: "Folglich wird die Verschmutzung sinken, wenn mehr Menschen recyceln werden.", category: "Inversion and Kicker", tense: "Futur" },
+      { eng: "Perhaps, we will eat less meat because that will be better for the earth.", ger: "Vielleicht werden wir weniger Fleisch essen, weil das besser für die Erde sein wird.", category: "Inversion and Kicker", tense: "Futur" },
+      { eng: "Today, I will switch off the light before I go to sleep.", ger: "Heute werde ich das Licht ausschalten, bevor ich schlafen gehen werde.", category: "Inversion and Kicker", tense: "Futur" },
+      { eng: "Later, I will switch off the devices after I am finished.", ger: "Später werde ich die Geräte ausschalten, nachdem ich fertig sein werde.", category: "Inversion and Kicker", tense: "Futur" },
+      { eng: "After that, we will shop seasonally because that will be environmentally aware.", ger: "Danach werden wir saisonal einkaufen, weil das umweltbewusst sein wird.", category: "Inversion and Kicker", tense: "Futur" },
+      { eng: "Moreover, we will save electricity so that we will use less energy.", ger: "Zudem werden wir Strom sparen, sodass wir weniger Energie benutzen werden.", category: "Inversion and Kicker", tense: "Futur" },
+      { eng: "One advantage will be clear, that recycling will protect the environment.", ger: "Ein Vorteil wird klar sein, dass Recycling die Umwelt schützen wird.", category: "Inversion and Kicker", tense: "Futur" },
+      
+      // Inversion and Kicker — Konditional
+      { eng: "In my opinion, recycling would protect the environment if more people joined in.", ger: "Meiner Meinung nach würde Recycling die Umwelt schützen, wenn mehr Menschen mitmachen würden.", category: "Inversion and Kicker", tense: "Konditional" },
+      { eng: "Perhaps, we would use less plastic if cloth bags were cheaper.", ger: "Vielleicht würden wir weniger Plastik benutzen, wenn Stofftüten billiger wären.", category: "Inversion and Kicker", tense: "Konditional" },
+      { eng: "Hopefully, more people would save water because water is very important.", ger: "Hoffentlich würden mehr Menschen Wasser sparen, weil Wasser sehr wichtig ist.", category: "Inversion and Kicker", tense: "Konditional" },
+      { eng: "Therefore, we would use a cloth bag so that we could avoid plastic bags.", ger: "Deshalb würden wir eine Stofftüte benutzen, damit wir Plastiktüten vermeiden könnten.", category: "Inversion and Kicker", tense: "Konditional" },
+      { eng: "Furthermore, we would use public transport although that could take longer.", ger: "Außerdem würden wir öffentliche Verkehrsmittel benutzen, obwohl das länger dauern könnte.", category: "Inversion and Kicker", tense: "Konditional" },
+      { eng: "Beyond that, we would shop locally because that would be more ecological.", ger: "Darüber hinaus würden wir regional einkaufen, weil das ökologischer wäre.", category: "Inversion and Kicker", tense: "Konditional" },
+      { eng: "For example, we would plant trees so that more animal species could live.", ger: "Zum Beispiel würden wir Bäume pflanzen, damit mehr Tierarten leben könnten.", category: "Inversion and Kicker", tense: "Konditional" },
+      { eng: "In general, the world would be cleaner if everyone recycled.", ger: "Im Allgemeinen würde die Welt sauberer sein, wenn alle recyceln würden.", category: "Inversion and Kicker", tense: "Konditional" },
+      { eng: "Overall, the earth would be less polluted if we used less plastic.", ger: "Insgesamt würde die Erde weniger verschmutzt sein, wenn wir weniger Kunststoff benutzen würden.", category: "Inversion and Kicker", tense: "Konditional" },
+      { eng: "However, crude oil would remain a problem although renewable energies would be better.", ger: "Jedoch würde Erdöl ein Problem bleiben, obwohl erneuerbare Energien besser wären.", category: "Inversion and Kicker", tense: "Konditional" },
+      { eng: "Nevertheless, we would eat less meat because that would be good for the environment.", ger: "Trotzdem würden wir weniger Fleisch essen, weil das gut für die Umwelt wäre.", category: "Inversion and Kicker", tense: "Konditional" },
+      { eng: "However, some people would continue to use plastic although it would be bad.", ger: "Allerdings würden manche Leute weiter Plastik benutzen, obwohl es schlecht wäre.", category: "Inversion and Kicker", tense: "Konditional" },
+      { eng: "By contrast, renewable energies would be clean because they would be ecological.", ger: "Dagegen würden erneuerbare Energien sauber sein, weil sie ökologisch wären.", category: "Inversion and Kicker", tense: "Konditional" },
+      { eng: "For this reason, we would save electricity as soon as we were at home.", ger: "Aus diesem Grund würden wir Strom sparen, sobald wir zu Hause wären.", category: "Inversion and Kicker", tense: "Konditional" },
+      { eng: "As a result, the temperature would go down if there were less pollution.", ger: "Folglich würde die Temperatur sinken, wenn es weniger Verschmutzung gäbe.", category: "Inversion and Kicker", tense: "Konditional" },
+      { eng: "Luckily, more animal species would survive if we protected the rainforest.", ger: "Zum Glück würden mehr Tierarten überleben, wenn wir den Regenwald schützen würden.", category: "Inversion and Kicker", tense: "Konditional" },
+      { eng: "Unfortunately, there would continue to be forest fires if the earth became warmer.", ger: "Leider würde es weiter Waldbrände geben, wenn die Erde wärmer würde.", category: "Inversion and Kicker", tense: "Konditional" },
+      { eng: "On the one hand, wood would be useful because people could often use it.", ger: "Auf der einen Seite würde Holz nützlich sein, weil man es oft benutzen könnte.", category: "Inversion and Kicker", tense: "Konditional" },
+      { eng: "On the other hand, coal would destroy the environment although it would be cheap.", ger: "Auf der anderen Seite würde Kohle die Umwelt zerstören, obwohl sie billig wäre.", category: "Inversion and Kicker", tense: "Konditional" },
+      { eng: "One disadvantage would be clear, that plastic would continue to pollute the world.", ger: "Ein Nachteil wäre klar, dass Plastik die Welt weiter verschmutzen würde.", category: "Inversion and Kicker", tense: "Konditional" },
+      
+      // Kicker and inversion — Präsens
+      { eng: "Because I want to protect the environment, I recycle paper.", ger: "Weil ich die Umwelt schützen will, recycle ich Papier.", category: "Kicker and inversion", tense: "Präsens" },
+      { eng: "When we go to town, we use public transport.", ger: "Wenn wir in die Stadt fahren, benutzen wir öffentliche Verkehrsmittel.", category: "Kicker and inversion", tense: "Präsens" },
+      { eng: "While my brother has a bath, I have a shower.", ger: "Während mein Bruder badet, dusche ich.", category: "Kicker and inversion", tense: "Präsens" },
+      { eng: "When the earth used to be colder, there was less drought.", ger: "Als die Erde früher kälter war, gab es weniger Dürre.", category: "Kicker and inversion", tense: "Präsens" },
+      { eng: "Although plastic is cheap, I use a cloth bag.", ger: "Obwohl Plastik billig ist, benutze ich eine Stofftüte.", category: "Kicker and inversion", tense: "Präsens" },
+      { eng: "Since crude oil is bad for the environment, we avoid it.", ger: "Da Erdöl schlecht für die Umwelt ist, vermeiden wir es.", category: "Kicker and inversion", tense: "Präsens" },
+      { eng: "So that we save electricity, we switch off the devices.", ger: "Damit wir Strom sparen, schalten wir die Geräte aus.", category: "Kicker and inversion", tense: "Präsens" },
+      { eng: "That recycling is important, our teacher says.", ger: "Dass Recycling wichtig ist, sagt unsere Lehrerin.", category: "Kicker and inversion", tense: "Präsens" },
+      { eng: "As soon as I leave my room, I switch off the light.", ger: "Sobald ich mein Zimmer verlasse, schalte ich das Licht aus.", category: "Kicker and inversion", tense: "Präsens" },
+      { eng: "If we use less plastic, the environment stays clean so that more animal species are protected.", ger: "Wenn wir weniger Plastik benutzen, bleibt die Umwelt sauber, sodass mehr Tierarten geschützt werden.", category: "Kicker and inversion", tense: "Präsens" },
+      { eng: "After I have collected paper, I recycle it.", ger: "Nachdem ich Papier gesammelt habe, recycle ich es.", category: "Kicker and inversion", tense: "Präsens" },
+      { eng: "Until the traffic jam is over, we wait.", ger: "Bis der Verkehrsstau vorbei ist, warten wir.", category: "Kicker and inversion", tense: "Präsens" },
+      { eng: "Before I go to sleep, I check my devices.", ger: "Bevor ich schlafen gehe, prüfe ich meine Geräte.", category: "Kicker and inversion", tense: "Präsens" },
+      { eng: "Because coal pollutes the environment, many people use renewable energies.", ger: "Weil Kohle die Umwelt verschmutzt, benutzen viele Leute erneuerbare Energien.", category: "Kicker and inversion", tense: "Präsens" },
+      { eng: "When people destroy the rainforest, animal species die out.", ger: "Wenn Menschen den Regenwald zerstören, sterben Tierarten aus.", category: "Kicker and inversion", tense: "Präsens" },
+      { eng: "Although acid rain is very harmful, it still exists.", ger: "Obwohl saurer Regen sehr schädlich ist, gibt es ihn noch.", category: "Kicker and inversion", tense: "Präsens" },
+      { eng: "Since water is important, we save it.", ger: "Da Wasser wichtig ist, sparen wir es.", category: "Kicker and inversion", tense: "Präsens" },
+      { eng: "So that the air stays clean, we plant trees.", ger: "Damit die Luft sauber bleibt, pflanzen wir Bäume.", category: "Kicker and inversion", tense: "Präsens" },
+      { eng: "As soon as we are in the supermarket, we shop locally.", ger: "Sobald wir im Supermarkt sind, kaufen wir regional ein.", category: "Kicker and inversion", tense: "Präsens" },
+      { eng: "Before animal species die out, we protect them.", ger: "Bevor Tierarten aussterben, schützen wir sie.", category: "Kicker and inversion", tense: "Präsens" },
+      
+      // Kicker and inversion — Perfekt
+      { eng: "Because I wanted to protect the environment, I recycled paper.", ger: "Weil ich die Umwelt schützen wollte, habe ich Papier recycelt.", category: "Kicker and inversion", tense: "Perfekt" },
+      { eng: "When we did short journeys, we used public transport.", ger: "Wenn wir kurze Strecken gemacht haben, haben wir öffentliche Verkehrsmittel benutzt.", category: "Kicker and inversion", tense: "Perfekt" },
+      { eng: "While my brother switched off the light, I closed the window.", ger: "Während mein Bruder das Licht ausgeschaltet hat, habe ich das Fenster geschlossen.", category: "Kicker and inversion", tense: "Perfekt" },
+      { eng: "When the temperature rose, the earth warmed up.", ger: "Als die Temperatur gestiegen ist, hat sich die Erde erwärmt.", category: "Kicker and inversion", tense: "Perfekt" },
+      { eng: "Although I wanted to shower for a long time, I saved water.", ger: "Obwohl ich lange duschen wollte, habe ich Wasser gespart.", category: "Kicker and inversion", tense: "Perfekt" },
+      { eng: "Since the park was very dirty, our class collected rubbish.", ger: "Da der Park sehr schmutzig gewesen ist, hat unsere Klasse Müll gesammelt.", category: "Kicker and inversion", tense: "Perfekt" },
+      { eng: "So that I did not have to buy a new device, I used my mobile for longer.", ger: "Damit ich kein neues Gerät kaufen musste, habe ich mein Handy länger benutzt.", category: "Kicker and inversion", tense: "Perfekt" },
+      { eng: "That the world has become warmer, many people noticed.", ger: "Dass die Welt wärmer geworden ist, haben viele Menschen bemerkt.", category: "Kicker and inversion", tense: "Perfekt" },
+      { eng: "As soon as the tornado started, I went home.", ger: "Sobald der Tornado begonnen hat, bin ich nach Hause gegangen.", category: "Kicker and inversion", tense: "Perfekt" },
+      { eng: "If we recycled more, less plastic ended up in the rubbish so that the environment stayed cleaner.", ger: "Wenn wir mehr recycelt haben, ist weniger Plastik im Müll gelandet, sodass die Umwelt sauberer geblieben ist.", category: "Kicker and inversion", tense: "Perfekt" },
+      { eng: "After I had read my book, I switched off the light.", ger: "Nachdem ich mein Buch gelesen habe, habe ich das Licht ausgeschaltet.", category: "Kicker and inversion", tense: "Perfekt" },
+      { eng: "Until the rain stopped, we waited.", ger: "Bis der Regen aufgehört hat, haben wir gewartet.", category: "Kicker and inversion", tense: "Perfekt" },
+      { eng: "Before I went to the supermarket, I bought a cloth bag.", ger: "Bevor ich in den Supermarkt gegangen bin, habe ich eine Stofftüte gekauft.", category: "Kicker and inversion", tense: "Perfekt" },
+      { eng: "Because many people took part in recycling, the city looked cleaner.", ger: "Weil viele Leute am Recycling teilgenommen haben, hat die Stadt sauberer ausgesehen.", category: "Kicker and inversion", tense: "Perfekt" },
+      { eng: "When petrol was expensive, many people used public transport.", ger: "Wenn Benzin teuer gewesen ist, haben viele Menschen öffentliche Verkehrsmittel benutzt.", category: "Kicker and inversion", tense: "Perfekt" },
+      { eng: "While my friends talked about floods, I watched a report.", ger: "Während meine Freunde über Überschwemmungen gesprochen haben, habe ich einen Bericht gesehen.", category: "Kicker and inversion", tense: "Perfekt" },
+      { eng: "When there were more forest fires, the earth became drier.", ger: "Als es mehr Waldbrände gegeben hat, ist die Erde trockener geworden.", category: "Kicker and inversion", tense: "Perfekt" },
+      { eng: "Although the project took a lot of work, I was pleased.", ger: "Obwohl das Projekt viel Arbeit gemacht hat, habe ich mich gefreut.", category: "Kicker and inversion", tense: "Perfekt" },
+      { eng: "Since oil slicks were very dangerous, many animals suffered.", ger: "Da Ölteppiche sehr gefährlich gewesen sind, haben viele Tiere gelitten.", category: "Kicker and inversion", tense: "Perfekt" },
+      { eng: "Before we used plastic, we did not think enough.", ger: "Bevor wir Plastik benutzt haben, haben wir nicht genug nachgedacht.", category: "Kicker and inversion", tense: "Perfekt" },
+      
+      // Kicker and inversion — Imperfekt
+      { eng: "Because plastic was a big problem, I wanted to protect the environment.", ger: "Weil Plastik ein großes Problem war, wollte ich die Umwelt schützen.", category: "Kicker and inversion", tense: "Imperfekt" },
+      { eng: "When the bus was too late, we had to walk.", ger: "Wenn der Bus zu spät war, mussten wir zu Fuß gehen.", category: "Kicker and inversion", tense: "Imperfekt" },
+      { eng: "While my sister wanted to shower, my brother wanted to have a bath.", ger: "Während meine Schwester duschen wollte, wollte mein Bruder baden.", category: "Kicker and inversion", tense: "Imperfekt" },
+      { eng: "When the situation was worse, there was more fear.", ger: "Als die Situation schlimmer war, gab es mehr Angst.", category: "Kicker and inversion", tense: "Imperfekt" },
+      { eng: "Although that was difficult at the beginning, I wanted to eat less meat.", ger: "Obwohl das am Anfang schwer war, wollte ich weniger Fleisch essen.", category: "Kicker and inversion", tense: "Imperfekt" },
+      { eng: "Since energy was very expensive, many families had to save.", ger: "Da Energie sehr teuer war, mussten viele Familien sparen.", category: "Kicker and inversion", tense: "Imperfekt" },
+      { eng: "So that we could save electricity, I wanted to switch off the light.", ger: "Damit wir Strom sparen konnten, wollte ich das Licht ausschalten.", category: "Kicker and inversion", tense: "Imperfekt" },
+      { eng: "That recycling was very important, our teacher said.", ger: "Dass Recycling sehr wichtig war, sagte unser Lehrer.", category: "Kicker and inversion", tense: "Imperfekt" },
+      { eng: "As soon as the weather was bad, I had to go home.", ger: "Sobald das Wetter schlecht war, musste ich nach Hause gehen.", category: "Kicker and inversion", tense: "Imperfekt" },
+      { eng: "If there was less rubbish, the playground was cleaner so that the environment was better.", ger: "Wenn es weniger Müll gab, war der Schulhof sauberer, sodass die Umwelt besser war.", category: "Kicker and inversion", tense: "Imperfekt" },
+      { eng: "After my homework was finished, I could watch television.", ger: "Nachdem meine Hausaufgaben fertig waren, konnte ich fernsehen.", category: "Kicker and inversion", tense: "Imperfekt" },
+      { eng: "Until the traffic jam was over, we had to wait.", ger: "Bis der Verkehrsstau vorbei war, mussten wir warten.", category: "Kicker and inversion", tense: "Imperfekt" },
+      { eng: "Before I went into town, I wanted to buy a cloth bag.", ger: "Bevor ich in die Stadt ging, wollte ich eine Stofftüte kaufen.", category: "Kicker and inversion", tense: "Imperfekt" },
+      { eng: "Because there were so many cars, the air was not clean.", ger: "Weil es so viele Autos gab, war die Luft nicht sauber.", category: "Kicker and inversion", tense: "Imperfekt" },
+      { eng: "When people destroyed the rainforest, many animal species had to suffer.", ger: "Wenn Menschen den Regenwald zerstörten, mussten viele Tierarten leiden.", category: "Kicker and inversion", tense: "Imperfekt" },
+      { eng: "While there were reports about earthquakes on television, I was afraid.", ger: "Während es im Fernsehen Berichte über Erdbeben gab, hatte ich Angst.", category: "Kicker and inversion", tense: "Imperfekt" },
+      { eng: "When the earth was warmer, there was more drought.", ger: "Als die Erde wärmer war, gab es mehr Dürre.", category: "Kicker and inversion", tense: "Imperfekt" },
+      { eng: "Although I was still young, I could understand the problem.", ger: "Obwohl ich noch jung war, konnte ich das Problem verstehen.", category: "Kicker and inversion", tense: "Imperfekt" },
+      { eng: "Since the climate was not stable, there were many floods.", ger: "Da das Klima nicht stabil war, gab es viele Überschwemmungen.", category: "Kicker and inversion", tense: "Imperfekt" },
+      { eng: "Before there were renewable energies, people had to use more coal.", ger: "Bevor es erneuerbare Energien gab, musste man mehr Kohle benutzen.", category: "Kicker and inversion", tense: "Imperfekt" },
+      
+      // Kicker and inversion — Futur
+      { eng: "Because I want to protect the environment, I will recycle paper tomorrow.", ger: "Weil ich die Umwelt schützen will, werde ich morgen Papier recyceln.", category: "Kicker and inversion", tense: "Futur" },
+      { eng: "When we go into town, we will take the bus.", ger: "Wenn wir in die Stadt fahren, werden wir den Bus nehmen.", category: "Kicker and inversion", tense: "Futur" },
+      { eng: "While I close the windows, my brother will switch off the light.", ger: "Während ich die Fenster schliesse, wird mein Bruder das Licht ausschalten.", category: "Kicker and inversion", tense: "Futur" },
+      { eng: "Than many people believe today, the world will become even hotter.", ger: "Als viele Leute heute glauben, wird die Welt noch heisser werden.", category: "Kicker and inversion", tense: "Futur" },
+      { eng: "Although that will sometimes be inconvenient, I will buy less plastic.", ger: "Obwohl das manchmal unpraktisch sein wird, werde ich weniger Plastik kaufen.", category: "Kicker and inversion", tense: "Futur" },
+      { eng: "Since that will be better for the environment, many people will shop locally.", ger: "Da das besser für die Umwelt sein wird, werden viele Menschen regional einkaufen.", category: "Kicker and inversion", tense: "Futur" },
+      { eng: "So that I can save water, I will take shorter showers.", ger: "Damit ich Wasser sparen kann, werde ich kürzer duschen.", category: "Kicker and inversion", tense: "Futur" },
+      { eng: "That renewable energies will be important, our teacher will explain.", ger: "Dass erneuerbare Energien wichtig sein werden, wird unsere Lehrerin erklären.", category: "Kicker and inversion", tense: "Futur" },
+      { eng: "As soon as I see rubbish on the ground, I will help immediately.", ger: "Sobald ich Müll auf dem Boden sehe, werde ich sofort helfen.", category: "Kicker and inversion", tense: "Futur" },
+      { eng: "If we plant more trees, the air will become cleaner so that the environment will be better.", ger: "Wenn wir mehr Bäume pflanzen, wird die Luft sauberer werden, sodass die Umwelt besser sein wird.", category: "Kicker and inversion", tense: "Futur" },
+      { eng: "After I have read the news, I will put my mobile away.", ger: "Nachdem ich die Nachrichten gelesen haben werde, werde ich das Handy weglegen.", category: "Kicker and inversion", tense: "Futur" },
+      { eng: "Until the heavy rain is over, we will stay here.", ger: "Bis der starke Regen vorbei sein wird, werden wir hier bleiben.", category: "Kicker and inversion", tense: "Futur" },
+      { eng: "Before I leave the house, I will switch off the light.", ger: "Bevor ich das Haus verlassen werde, werde ich das Licht ausmachen.", category: "Kicker and inversion", tense: "Futur" },
+      { eng: "Because more people will live in an environmentally aware way, the city will become greener.", ger: "Weil mehr Menschen umweltbewusst leben werden, wird die Stadt grüner werden.", category: "Kicker and inversion", tense: "Futur" },
+      { eng: "If we do nothing, many animal species will disappear.", ger: "Wenn wir nichts tun werden, werden viele Tierarten verschwinden.", category: "Kicker and inversion", tense: "Futur" },
+      { eng: "While I see pictures of forest fires, I will be afraid.", ger: "Während ich Bilder von Waldbränden sehen werde, werde ich Angst haben.", category: "Kicker and inversion", tense: "Futur" },
+      { eng: "Than will be good for the earth, the temperatures will not rise.", ger: "Als es gut für die Erde sein wird, werden die Temperaturen nicht steigen.", category: "Kicker and inversion", tense: "Futur" },
+      { eng: "Although the route will be longer, I will go on foot.", ger: "Obwohl der Weg länger sein wird, werde ich zu Fuß gehen.", category: "Kicker and inversion", tense: "Futur" },
+      { eng: "Since recycling will become even more important, we will collect more paper.", ger: "Da Recycling noch wichtiger werden wird, werden wir mehr Papier sammeln.", category: "Kicker and inversion", tense: "Futur" },
+      { eng: "Before animal species die out, we will hopefully protect them.", ger: "Bevor Tierarten aussterben werden, werden wir sie hoffentlich schützen.", category: "Kicker and inversion", tense: "Futur" },
+      
+      // Kicker and inversion — Konditional
+      { eng: "Because I would like to protect the environment better, I would recycle more.", ger: "Weil ich die Umwelt besser schützen möchte, würde ich mehr recyceln.", category: "Kicker and inversion", tense: "Konditional" },
+      { eng: "If the train were cheaper, we would take it.", ger: "Wenn der Zug billiger wäre, würden wir ihn nehmen.", category: "Kicker and inversion", tense: "Konditional" },
+      { eng: "While my mother would go by bike, my father would leave the car behind.", ger: "Während meine Mutter mit dem Fahrrad fahren würde, würde mein Vater das Auto stehen lassen.", category: "Kicker and inversion", tense: "Konditional" },
+      { eng: "Than it is now, the world would be safer if everyone were more environmentally aware.", ger: "Als sie jetzt ist, wäre die Welt sicherer, wenn alle umweltbewusster wären.", category: "Kicker and inversion", tense: "Konditional" },
+      { eng: "Although I find meat quite tasty, I would eat less meat.", ger: "Obwohl ich Fleisch ziemlich lecker finde, würde ich weniger Fleisch essen.", category: "Kicker and inversion", tense: "Konditional" },
+      { eng: "Since that would help the environment, many people would shop locally.", ger: "Da das der Umwelt helfen würde, würden viele Menschen regional einkaufen.", category: "Kicker and inversion", tense: "Konditional" },
+      { eng: "So that I could save more electricity, I would always switch off the light.", ger: "Damit ich mehr Strom sparen könnte, würde ich das Licht immer ausschalten.", category: "Kicker and inversion", tense: "Konditional" },
+      { eng: "That everyone could do something, our teacher would say.", ger: "Dass jeder etwas tun könnte, würde unsere Lehrerin sagen.", category: "Kicker and inversion", tense: "Konditional" },
+      { eng: "As soon as I saw polluted water, I would help immediately.", ger: "Sobald ich verschmutztes Wasser sehen würde, würde ich sofort helfen.", category: "Kicker and inversion", tense: "Konditional" },
+      { eng: "If we used less plastic, the seas would be cleaner so that more animals could live.", ger: "Wenn wir weniger Plastik benutzen würden, wären die Meere sauberer, sodass mehr Tiere leben könnten.", category: "Kicker and inversion", tense: "Konditional" },
+      { eng: "After I had collected the bottles, I would take them away.", ger: "Nachdem ich die Flaschen gesammelt hätte, würde ich sie wegbringen.", category: "Kicker and inversion", tense: "Konditional" },
+      { eng: "Until the tornado was over, we would stay at home.", ger: "Bis der Tornado vorbei wäre, würden wir zu Hause bleiben.", category: "Kicker and inversion", tense: "Konditional" },
+      { eng: "Before I used plastic bags again, I would buy a cloth bag.", ger: "Bevor ich wieder Plastiktüten benutzen würde, würde ich eine Stofftüte kaufen.", category: "Kicker and inversion", tense: "Konditional" },
+      { eng: "Because there would be less traffic, the air would be better.", ger: "Weil es weniger Verkehr geben würde, wäre die Luft besser.", category: "Kicker and inversion", tense: "Konditional" },
+      { eng: "If public transport were more reliable, many people would use it.", ger: "Wenn öffentliche Verkehrsmittel zuverlässiger wären, würden viele Menschen sie benutzen.", category: "Kicker and inversion", tense: "Konditional" },
+      { eng: "While I watched a film about earthquakes, I would be afraid.", ger: "Während ich einen Film über Erdbeben sehen würde, hätte ich Angst.", category: "Kicker and inversion", tense: "Konditional" },
+      { eng: "Than today, the temperatures would rise more slowly if we did more.", ger: "Als heute, würden die Temperaturen langsamer steigen, wenn wir mehr tun würden.", category: "Kicker and inversion", tense: "Konditional" },
+      { eng: "Although it would not be easy at the beginning, I would like that.", ger: "Obwohl es am Anfang nicht leicht wäre, würde ich das gut finden.", category: "Kicker and inversion", tense: "Konditional" },
+      { eng: "Since the environment would be cleaner, we would notice it immediately.", ger: "Da die Umwelt sauberer wäre, würden wir das sofort merken.", category: "Kicker and inversion", tense: "Konditional" },
+      { eng: "Before the earth became warmer, we would hopefully save more energy.", ger: "Bevor die Erde wärmer würde, würden wir hoffentlich mehr Energie sparen.", category: "Kicker and inversion", tense: "Konditional" },
+      
+      // zu Infinitives — Präsens
+      { eng: "I recycle paper in order to protect the environment.", ger: "Ich recycle Papier, um die Umwelt zu schützen.", category: "zu Infinitives", tense: "Präsens" },
+      { eng: "I shower without using much water.", ger: "Ich dusche, ohne viel Wasser zu benutzen.", category: "zu Infinitives", tense: "Präsens" },
+      { eng: "I shower instead of having a bath.", ger: "Ich dusche, anstatt zu baden.", category: "zu Infinitives", tense: "Präsens" },
+      { eng: "It is fun to plant trees.", ger: "Es macht Spaß, Bäume zu pflanzen.", category: "zu Infinitives", tense: "Präsens" },
+      { eng: "I intend to eat less meat.", ger: "Ich habe vor, weniger Fleisch zu essen.", category: "zu Infinitives", tense: "Präsens" },
+      { eng: "I hope to recycle more paper.", ger: "Ich hoffe, mehr Papier zu recyceln.", category: "zu Infinitives", tense: "Präsens" },
+      { eng: "I intend to use public transport.", ger: "Ich beabsichtige, öffentliche Verkehrsmittel zu benutzen.", category: "zu Infinitives", tense: "Präsens" },
+      { eng: "I feel like collecting plastic.", ger: "Ich habe Lust, Plastik zu sammeln.", category: "zu Infinitives", tense: "Präsens" },
+      { eng: "I have the opportunity to shop locally.", ger: "Ich habe die Möglichkeit, regional einzukaufen.", category: "zu Infinitives", tense: "Präsens" },
+      { eng: "It is important to save electricity.", ger: "Es ist wichtig, Strom zu sparen.", category: "zu Infinitives", tense: "Präsens" },
+      { eng: "It is easy to switch off the light.", ger: "Es ist einfach, das Licht auszuschalten.", category: "zu Infinitives", tense: "Präsens" },
+      { eng: "It is difficult to use less plastic.", ger: "Es ist schwierig, weniger Plastik zu benutzen.", category: "zu Infinitives", tense: "Präsens" },
+      { eng: "It is terrible to destroy the environment.", ger: "Es ist furchtbar, die Umwelt zu zerstören.", category: "zu Infinitives", tense: "Präsens" },
+      { eng: "It is great to protect animal species.", ger: "Es ist großartig, Tierarten zu schützen.", category: "zu Infinitives", tense: "Präsens" },
+      { eng: "I am considering using renewable energies.", ger: "Ich überlege mir, erneuerbare Energien zu benutzen.", category: "zu Infinitives", tense: "Präsens" },
+      { eng: "I like planting trees.", ger: "Es gefällt mir, Bäume zu pflanzen.", category: "zu Infinitives", tense: "Präsens" },
+      { eng: "I dream of saving the rainforest.", ger: "Ich habe den Traum, den Regenwald zu retten.", category: "zu Infinitives", tense: "Präsens" },
+      { eng: "I shop locally in order to protect the environment.", ger: "Ich kaufe regional ein, um die Umwelt zu schützen.", category: "zu Infinitives", tense: "Präsens" },
+      { eng: "It is fun to save water.", ger: "Es macht Spaß, Wasser zu sparen.", category: "zu Infinitives", tense: "Präsens" },
+      { eng: "It is important to avoid plastic bags.", ger: "Es ist wichtig, Plastiktüten zu vermeiden.", category: "zu Infinitives", tense: "Präsens" },
+      
+      // zu Infinitives — Perfekt
+      { eng: "I recycled paper in order to protect the environment.", ger: "Ich habe Papier recycelt, um die Umwelt zu schützen.", category: "zu Infinitives", tense: "Perfekt" },
+      { eng: "I showered without using much water.", ger: "Ich habe geduscht, ohne viel Wasser zu benutzen.", category: "zu Infinitives", tense: "Perfekt" },
+      { eng: "I showered instead of having a bath.", ger: "Ich habe geduscht, anstatt zu baden.", category: "zu Infinitives", tense: "Perfekt" },
+      { eng: "It was fun to plant trees.", ger: "Es hat Spaß gemacht, Bäume zu pflanzen.", category: "zu Infinitives", tense: "Perfekt" },
+      { eng: "I intended to eat less meat.", ger: "Ich habe vorgehabt, weniger Fleisch zu essen.", category: "zu Infinitives", tense: "Perfekt" },
+      { eng: "I hoped to recycle more paper.", ger: "Ich habe gehofft, mehr Papier zu recyceln.", category: "zu Infinitives", tense: "Perfekt" },
+      { eng: "I intended to use public transport.", ger: "Ich habe beabsichtigt, öffentliche Verkehrsmittel zu benutzen.", category: "zu Infinitives", tense: "Perfekt" },
+      { eng: "I felt like collecting plastic.", ger: "Ich habe Lust gehabt, Plastik zu sammeln.", category: "zu Infinitives", tense: "Perfekt" },
+      { eng: "I had the opportunity to shop locally.", ger: "Ich habe die Möglichkeit gehabt, regional einzukaufen.", category: "zu Infinitives", tense: "Perfekt" },
+      { eng: "It was important to save electricity.", ger: "Es ist wichtig gewesen, Strom zu sparen.", category: "zu Infinitives", tense: "Perfekt" },
+      { eng: "It was easy to switch off the light.", ger: "Es ist einfach gewesen, das Licht auszuschalten.", category: "zu Infinitives", tense: "Perfekt" },
+      { eng: "It was difficult to use less plastic.", ger: "Es ist schwierig gewesen, weniger Plastik zu benutzen.", category: "zu Infinitives", tense: "Perfekt" },
+      { eng: "It was terrible to destroy the environment.", ger: "Es ist furchtbar gewesen, die Umwelt zu zerstören.", category: "zu Infinitives", tense: "Perfekt" },
+      { eng: "It was great to protect animal species.", ger: "Es ist großartig gewesen, Tierarten zu schützen.", category: "zu Infinitives", tense: "Perfekt" },
+      { eng: "I considered using renewable energies.", ger: "Ich habe mir überlegt, erneuerbare Energien zu benutzen.", category: "zu Infinitives", tense: "Perfekt" },
+      { eng: "I liked planting trees.", ger: "Es hat mir gefallen, Bäume zu pflanzen.", category: "zu Infinitives", tense: "Perfekt" },
+      { eng: "I had the dream of saving the rainforest.", ger: "Ich habe den Traum gehabt, den Regenwald zu retten.", category: "zu Infinitives", tense: "Perfekt" },
+      { eng: "I shopped locally in order to protect the environment.", ger: "Ich habe regional eingekauft, um die Umwelt zu schützen.", category: "zu Infinitives", tense: "Perfekt" },
+      { eng: "It was fun to save water.", ger: "Es hat Spaß gemacht, Wasser zu sparen.", category: "zu Infinitives", tense: "Perfekt" },
+      { eng: "It was important to avoid plastic bags.", ger: "Es ist wichtig gewesen, Plastiktüten zu vermeiden.", category: "zu Infinitives", tense: "Perfekt" },
+      
+      // zu Infinitives — Imperfekt
+      { eng: "I wanted to recycle paper in order to protect the environment.", ger: "Ich wollte Papier recyceln, um die Umwelt zu schützen.", category: "zu Infinitives", tense: "Imperfekt" },
+      { eng: "I showered without using much water.", ger: "Ich duschte, ohne viel Wasser zu benutzen.", category: "zu Infinitives", tense: "Imperfekt" },
+      { eng: "I showered instead of having a bath.", ger: "Ich duschte, anstatt zu baden.", category: "zu Infinitives", tense: "Imperfekt" },
+      { eng: "It was fun to plant trees.", ger: "Es machte Spaß, Bäume zu pflanzen.", category: "zu Infinitives", tense: "Imperfekt" },
+      { eng: "I intended to eat less meat.", ger: "Ich hatte vor, weniger Fleisch zu essen.", category: "zu Infinitives", tense: "Imperfekt" },
+      { eng: "I hoped to recycle more paper.", ger: "Ich hoffte, mehr Papier zu recyceln.", category: "zu Infinitives", tense: "Imperfekt" },
+      { eng: "I intended to use public transport.", ger: "Ich beabsichtigte, öffentliche Verkehrsmittel zu benutzen.", category: "zu Infinitives", tense: "Imperfekt" },
+      { eng: "I felt like collecting plastic.", ger: "Ich hatte Lust, Plastik zu sammeln.", category: "zu Infinitives", tense: "Imperfekt" },
+      { eng: "I had the opportunity to shop locally.", ger: "Ich hatte die Möglichkeit, regional einzukaufen.", category: "zu Infinitives", tense: "Imperfekt" },
+      { eng: "It was important to save electricity.", ger: "Es war wichtig, Strom zu sparen.", category: "zu Infinitives", tense: "Imperfekt" },
+      { eng: "It was easy to switch off the light.", ger: "Es war einfach, das Licht auszuschalten.", category: "zu Infinitives", tense: "Imperfekt" },
+      { eng: "It was difficult to use less plastic.", ger: "Es war schwierig, weniger Plastik zu benutzen.", category: "zu Infinitives", tense: "Imperfekt" },
+      { eng: "It was terrible to destroy the environment.", ger: "Es war furchtbar, die Umwelt zu zerstören.", category: "zu Infinitives", tense: "Imperfekt" },
+      { eng: "It was great to protect animal species.", ger: "Es war großartig, Tierarten zu schützen.", category: "zu Infinitives", tense: "Imperfekt" },
+      { eng: "I was considering using renewable energies.", ger: "Ich überlegte mir, erneuerbare Energien zu benutzen.", category: "zu Infinitives", tense: "Imperfekt" },
+      { eng: "I liked planting trees.", ger: "Es gefiel mir, Bäume zu pflanzen.", category: "zu Infinitives", tense: "Imperfekt" },
+      { eng: "I had the dream of saving the rainforest.", ger: "Ich hatte den Traum, den Regenwald zu retten.", category: "zu Infinitives", tense: "Imperfekt" },
+      { eng: "I wanted to shop locally in order to protect the environment.", ger: "Ich wollte regional einkaufen, um die Umwelt zu schützen.", category: "zu Infinitives", tense: "Imperfekt" },
+      { eng: "It was fun to save water.", ger: "Es machte Spaß, Wasser zu sparen.", category: "zu Infinitives", tense: "Imperfekt" },
+      { eng: "It was important to avoid plastic bags.", ger: "Es war wichtig, Plastiktüten zu vermeiden.", category: "zu Infinitives", tense: "Imperfekt" },
+      
+      // zu Infinitives — Futur
+      { eng: "I will recycle paper in order to protect the environment.", ger: "Ich werde Papier recyceln, um die Umwelt zu schützen.", category: "zu Infinitives", tense: "Futur" },
+      { eng: "I will shower without using much water.", ger: "Ich werde duschen, ohne viel Wasser zu benutzen.", category: "zu Infinitives", tense: "Futur" },
+      { eng: "I will shower instead of having a bath.", ger: "Ich werde duschen, anstatt zu baden.", category: "zu Infinitives", tense: "Futur" },
+      { eng: "It will be fun to plant trees.", ger: "Es wird Spaß machen, Bäume zu pflanzen.", category: "zu Infinitives", tense: "Futur" },
+      { eng: "I will intend to eat less meat.", ger: "Ich werde vorhaben, weniger Fleisch zu essen.", category: "zu Infinitives", tense: "Futur" },
+      { eng: "I will hope to recycle more paper.", ger: "Ich werde hoffen, mehr Papier zu recyceln.", category: "zu Infinitives", tense: "Futur" },
+      { eng: "I will intend to use public transport.", ger: "Ich werde beabsichtigen, öffentliche Verkehrsmittel zu benutzen.", category: "zu Infinitives", tense: "Futur" },
+      { eng: "I will feel like collecting plastic.", ger: "Ich werde Lust haben, Plastik zu sammeln.", category: "zu Infinitives", tense: "Futur" },
+      { eng: "I will have the opportunity to shop locally.", ger: "Ich werde die Möglichkeit haben, regional einzukaufen.", category: "zu Infinitives", tense: "Futur" },
+      { eng: "It will be important to save electricity.", ger: "Es wird wichtig sein, Strom zu sparen.", category: "zu Infinitives", tense: "Futur" },
+      { eng: "It will be easy to switch off the light.", ger: "Es wird einfach sein, das Licht auszuschalten.", category: "zu Infinitives", tense: "Futur" },
+      { eng: "It will be difficult to use less plastic.", ger: "Es wird schwierig sein, weniger Plastik zu benutzen.", category: "zu Infinitives", tense: "Futur" },
+      { eng: "It will be terrible to destroy the environment.", ger: "Es wird furchtbar sein, die Umwelt zu zerstören.", category: "zu Infinitives", tense: "Futur" },
+      { eng: "It will be great to protect animal species.", ger: "Es wird großartig sein, Tierarten zu schützen.", category: "zu Infinitives", tense: "Futur" },
+      { eng: "I will consider using renewable energies.", ger: "Ich werde mir überlegen, erneuerbare Energien zu benutzen.", category: "zu Infinitives", tense: "Futur" },
+      { eng: "I will like planting trees.", ger: "Es wird mir gefallen, Bäume zu pflanzen.", category: "zu Infinitives", tense: "Futur" },
+      { eng: "I will have the dream of saving the rainforest.", ger: "Ich werde den Traum haben, den Regenwald zu retten.", category: "zu Infinitives", tense: "Futur" },
+      { eng: "I will shop locally in order to protect the environment.", ger: "Ich werde regional einkaufen, um die Umwelt zu schützen.", category: "zu Infinitives", tense: "Futur" },
+      { eng: "It will be fun to save water.", ger: "Es wird Spaß machen, Wasser zu sparen.", category: "zu Infinitives", tense: "Futur" },
+      { eng: "It will be important to avoid plastic bags.", ger: "Es wird wichtig sein, Plastiktüten zu vermeiden.", category: "zu Infinitives", tense: "Futur" },
+      
+      // zu Infinitives — Konditional
+      { eng: "I would recycle paper in order to protect the environment.", ger: "Ich würde Papier recyceln, um die Umwelt zu schützen.", category: "zu Infinitives", tense: "Konditional" },
+      { eng: "I would shower without using much water.", ger: "Ich würde duschen, ohne viel Wasser zu benutzen.", category: "zu Infinitives", tense: "Konditional" },
+      { eng: "I would shower instead of having a bath.", ger: "Ich würde duschen, anstatt zu baden.", category: "zu Infinitives", tense: "Konditional" },
+      { eng: "It would be fun to plant trees.", ger: "Es würde Spaß machen, Bäume zu pflanzen.", category: "zu Infinitives", tense: "Konditional" },
+      { eng: "I would intend to eat less meat.", ger: "Ich würde vorhaben, weniger Fleisch zu essen.", category: "zu Infinitives", tense: "Konditional" },
+      { eng: "I would hope to recycle more paper.", ger: "Ich würde hoffen, mehr Papier zu recyceln.", category: "zu Infinitives", tense: "Konditional" },
+      { eng: "I would intend to use public transport.", ger: "Ich würde beabsichtigen, öffentliche Verkehrsmittel zu benutzen.", category: "zu Infinitives", tense: "Konditional" },
+      { eng: "I would feel like collecting plastic.", ger: "Ich würde Lust haben, Plastik zu sammeln.", category: "zu Infinitives", tense: "Konditional" },
+      { eng: "I would have the opportunity to shop locally.", ger: "Ich würde die Möglichkeit haben, regional einzukaufen.", category: "zu Infinitives", tense: "Konditional" },
+      { eng: "It would be important to save electricity.", ger: "Es wäre wichtig, Strom zu sparen.", category: "zu Infinitives", tense: "Konditional" },
+      { eng: "It would be easy to switch off the light.", ger: "Es wäre einfach, das Licht auszuschalten.", category: "zu Infinitives", tense: "Konditional" },
+      { eng: "It would be difficult to use less plastic.", ger: "Es wäre schwierig, weniger Plastik zu benutzen.", category: "zu Infinitives", tense: "Konditional" },
+      { eng: "It would be terrible to destroy the environment.", ger: "Es wäre furchtbar, die Umwelt zu zerstören.", category: "zu Infinitives", tense: "Konditional" },
+      { eng: "It would be great to protect animal species.", ger: "Es wäre großartig, Tierarten zu schützen.", category: "zu Infinitives", tense: "Konditional" },
+      { eng: "I would consider using renewable energies.", ger: "Ich würde mir überlegen, erneuerbare Energien zu benutzen.", category: "zu Infinitives", tense: "Konditional" },
+      { eng: "I would like planting trees.", ger: "Es würde mir gefallen, Bäume zu pflanzen.", category: "zu Infinitives", tense: "Konditional" },
+      { eng: "I would have the dream of saving the rainforest.", ger: "Ich würde den Traum haben, den Regenwald zu retten.", category: "zu Infinitives", tense: "Konditional" },
+      { eng: "I would shop locally in order to protect the environment.", ger: "Ich würde regional einkaufen, um die Umwelt zu schützen.", category: "zu Infinitives", tense: "Konditional" },
+      { eng: "It would be fun to save water.", ger: "Es würde Spaß machen, Wasser zu sparen.", category: "zu Infinitives", tense: "Konditional" },
+      { eng: "It would be important to avoid plastic bags.", ger: "Es wäre wichtig, Plastiktüten zu vermeiden.", category: "zu Infinitives", tense: "Konditional" },
+      
+      // 0 Connectors — Präsens
+      { eng: "I recycle paper and I save water.", ger: "Ich recycle Papier und ich spare Wasser.", category: "0 Connectors", tense: "Präsens" },
+      { eng: "We plant trees and we protect the environment.", ger: "Wir pflanzen Bäume und wir schützen die Umwelt.", category: "0 Connectors", tense: "Präsens" },
+      { eng: "I switch off the light and I save electricity.", ger: "Ich schalte das Licht aus und ich spare Strom.", category: "0 Connectors", tense: "Präsens" },
+      { eng: "She uses a cloth bag and she avoids plastic.", ger: "Sie benutzt eine Stofftüte und sie vermeidet Plastik.", category: "0 Connectors", tense: "Präsens" },
+      { eng: "I eat less meat, but I still eat fish.", ger: "Ich esse weniger Fleisch, aber ich esse noch Fisch.", category: "0 Connectors", tense: "Präsens" },
+      { eng: "We use public transport, but the car is sometimes faster.", ger: "Wir benutzen öffentliche Verkehrsmittel, aber das Auto ist manchmal schneller.", category: "0 Connectors", tense: "Präsens" },
+      { eng: "The rainforest is important, but many people do not protect it.", ger: "Der Regenwald ist wichtig, aber viele Menschen schützen ihn nicht.", category: "0 Connectors", tense: "Präsens" },
+      { eng: "I often recycle, but my brother never recycles.", ger: "Ich recycle oft, aber mein Bruder recycelt nie.", category: "0 Connectors", tense: "Präsens" },
+      { eng: "I shop locally because that is better for the environment.", ger: "Ich kaufe regional ein, denn das ist besser für die Umwelt.", category: "0 Connectors", tense: "Präsens" },
+      { eng: "We save water because water is important.", ger: "Wir sparen Wasser, denn Wasser ist wichtig.", category: "0 Connectors", tense: "Präsens" },
+      { eng: "I use a cloth bag because plastic bags are bad.", ger: "Ich benutze eine Stofftüte, denn Plastiktüten sind schlecht.", category: "0 Connectors", tense: "Präsens" },
+      { eng: "She plants trees because she is environmentally aware.", ger: "Sie pflanzt Bäume, denn sie ist umweltbewusst.", category: "0 Connectors", tense: "Präsens" },
+      { eng: "I do not go by car, but rather I walk.", ger: "Ich fahre nicht mit dem Auto, sondern ich gehe zu Fuß.", category: "0 Connectors", tense: "Präsens" },
+      { eng: "We do not use plastic, but rather we recycle paper.", ger: "Wir benutzen nicht Plastik, sondern wir recyceln Papier.", category: "0 Connectors", tense: "Präsens" },
+      { eng: "He does not save electricity, but rather he wastes energy.", ger: "Er spart nicht Strom, sondern er verschwendet Energie.", category: "0 Connectors", tense: "Präsens" },
+      { eng: "I do not buy oil products, but rather I buy local products.", ger: "Ich kaufe nicht Erdölprodukte, sondern ich kaufe regionale Produkte.", category: "0 Connectors", tense: "Präsens" },
+      { eng: "Do you recycle paper or do you recycle plastic?", ger: "Recycelst du Papier oder recycelst du Plastik?", category: "0 Connectors", tense: "Präsens" },
+      { eng: "Do you go by bus or do you walk?", ger: "Fährst du mit dem Bus oder gehst du zu Fuß?", category: "0 Connectors", tense: "Präsens" },
+      { eng: "Do you shop locally or do you shop in the supermarket?", ger: "Kaufst du regional ein oder kaufst du im Supermarkt ein?", category: "0 Connectors", tense: "Präsens" },
+      { eng: "Do you save water or do you save electricity?", ger: "Spart ihr Wasser oder spart ihr Strom?", category: "0 Connectors", tense: "Präsens" },
+      
+      // 0 Connectors — Perfekt
+      { eng: "I recycled paper and I saved water.", ger: "Ich habe Papier recycelt und ich habe Wasser gespart.", category: "0 Connectors", tense: "Perfekt" },
+      { eng: "We planted trees and we protected the environment.", ger: "Wir haben Bäume gepflanzt und wir haben die Umwelt geschützt.", category: "0 Connectors", tense: "Perfekt" },
+      { eng: "I switched off the light and I saved electricity.", ger: "Ich habe das Licht ausgeschaltet und ich habe Strom gespart.", category: "0 Connectors", tense: "Perfekt" },
+      { eng: "She used a cloth bag and she avoided plastic.", ger: "Sie hat eine Stofftüte benutzt und sie hat Plastik vermieden.", category: "0 Connectors", tense: "Perfekt" },
+      { eng: "I ate less meat, but I still ate fish.", ger: "Ich habe weniger Fleisch gegessen, aber ich habe noch Fisch gegessen.", category: "0 Connectors", tense: "Perfekt" },
+      { eng: "We used public transport, but the car was faster.", ger: "Wir haben öffentliche Verkehrsmittel benutzt, aber das Auto ist schneller gewesen.", category: "0 Connectors", tense: "Perfekt" },
+      { eng: "The rainforest was important, but many people did not protect it.", ger: "Der Regenwald ist wichtig gewesen, aber viele Menschen haben ihn nicht geschützt.", category: "0 Connectors", tense: "Perfekt" },
+      { eng: "I often recycled, but my brother never recycled.", ger: "Ich habe oft recycelt, aber mein Bruder hat nie recycelt.", category: "0 Connectors", tense: "Perfekt" },
+      { eng: "I shopped locally because that was better for the environment.", ger: "Ich habe regional eingekauft, denn das ist besser für die Umwelt gewesen.", category: "0 Connectors", tense: "Perfekt" },
+      { eng: "We saved water because water was important.", ger: "Wir haben Wasser gespart, denn Wasser ist wichtig gewesen.", category: "0 Connectors", tense: "Perfekt" },
+      { eng: "I used a cloth bag because plastic bags were bad.", ger: "Ich habe eine Stofftüte benutzt, denn Plastiktüten sind schlecht gewesen.", category: "0 Connectors", tense: "Perfekt" },
+      { eng: "She planted trees because she was environmentally aware.", ger: "Sie hat Bäume gepflanzt, denn sie ist umweltbewusst gewesen.", category: "0 Connectors", tense: "Perfekt" },
+      { eng: "I did not go by car, but rather I walked.", ger: "Ich bin nicht mit dem Auto gefahren, sondern ich bin zu Fuß gegangen.", category: "0 Connectors", tense: "Perfekt" },
+      { eng: "We did not use plastic, but rather we recycled paper.", ger: "Wir haben nicht Plastik benutzt, sondern wir haben Papier recycelt.", category: "0 Connectors", tense: "Perfekt" },
+      { eng: "He did not save electricity, but rather he wasted energy.", ger: "Er hat nicht Strom gespart, sondern er hat Energie verschwendet.", category: "0 Connectors", tense: "Perfekt" },
+      { eng: "I did not buy oil products, but rather I bought local products.", ger: "Ich habe nicht Erdölprodukte gekauft, sondern ich habe regionale Produkte gekauft.", category: "0 Connectors", tense: "Perfekt" },
+      { eng: "Did you recycle paper or did you recycle plastic?", ger: "Hast du Papier recycelt oder hast du Plastik recycelt?", category: "0 Connectors", tense: "Perfekt" },
+      { eng: "Did you go by bus or did you walk?", ger: "Bist du mit dem Bus gefahren oder bist du zu Fuß gegangen?", category: "0 Connectors", tense: "Perfekt" },
+      { eng: "Did you shop locally or did you shop in the supermarket?", ger: "Hast du regional eingekauft oder hast du im Supermarkt eingekauft?", category: "0 Connectors", tense: "Perfekt" },
+      { eng: "Did you save water or did you save electricity?", ger: "Habt ihr Wasser gespart oder habt ihr Strom gespart?", category: "0 Connectors", tense: "Perfekt" },
+      
+      // 0 Connectors — Imperfekt
+      { eng: "I wanted to recycle paper and I wanted to save water.", ger: "Ich wollte Papier recyceln und ich wollte Wasser sparen.", category: "0 Connectors", tense: "Imperfekt" },
+      { eng: "We had to plant trees and we had to protect the environment.", ger: "Wir mussten Bäume pflanzen und wir mussten die Umwelt schützen.", category: "0 Connectors", tense: "Imperfekt" },
+      { eng: "I switched off the light and I saved electricity.", ger: "Ich schaltete das Licht aus und ich sparte Strom.", category: "0 Connectors", tense: "Imperfekt" },
+      { eng: "She used a cloth bag and she avoided plastic.", ger: "Sie benutzte eine Stofftüte und sie vermied Plastik.", category: "0 Connectors", tense: "Imperfekt" },
+      { eng: "I ate less meat, but I still ate fish.", ger: "Ich aß weniger Fleisch, aber ich aß noch Fisch.", category: "0 Connectors", tense: "Imperfekt" },
+      { eng: "We used public transport, but the car was faster.", ger: "Wir benutzten öffentliche Verkehrsmittel, aber das Auto war schneller.", category: "0 Connectors", tense: "Imperfekt" },
+      { eng: "The rainforest was important, but many people did not protect it.", ger: "Der Regenwald war wichtig, aber viele Menschen schützten ihn nicht.", category: "0 Connectors", tense: "Imperfekt" },
+      { eng: "I often recycled, but my brother never recycled.", ger: "Ich recycelte oft, aber mein Bruder recycelte nie.", category: "0 Connectors", tense: "Imperfekt" },
+      { eng: "I shopped locally because that was better for the environment.", ger: "Ich kaufte regional ein, denn das war besser für die Umwelt.", category: "0 Connectors", tense: "Imperfekt" },
+      { eng: "We saved water because water was important.", ger: "Wir sparten Wasser, denn Wasser war wichtig.", category: "0 Connectors", tense: "Imperfekt" },
+      { eng: "I used a cloth bag because plastic bags were bad.", ger: "Ich benutze eine Stofftüte, denn Plastiktüten waren schlecht.", category: "0 Connectors", tense: "Imperfekt" },
+      { eng: "She planted trees because she was environmentally aware.", ger: "Sie pflanzte Bäume, denn sie war umweltbewusst.", category: "0 Connectors", tense: "Imperfekt" },
+      { eng: "I did not go by car, but rather I walked.", ger: "Ich fuhr nicht mit dem Auto, sondern ich ging zu Fuß.", category: "0 Connectors", tense: "Imperfekt" },
+      { eng: "We did not use plastic, but rather we recycled paper.", ger: "Wir benutzten nicht Plastik, sondern wir recycelten Papier.", category: "0 Connectors", tense: "Imperfekt" },
+      { eng: "He did not save electricity, but rather he wasted energy.", ger: "Er sparte nicht Strom, sondern er verschwendete Energie.", category: "0 Connectors", tense: "Imperfekt" },
+      { eng: "I did not buy oil products, but rather I bought local products.", ger: "Ich kaufte nicht Erdölprodukte, sondern ich kaufte regionale Produkte.", category: "0 Connectors", tense: "Imperfekt" },
+      { eng: "Did you recycle paper or did you recycle plastic?", ger: "Recyceltest du Papier oder recyceltest du Plastik?", category: "0 Connectors", tense: "Imperfekt" },
+      { eng: "Did you go by bus or did you walk?", ger: "Fuhrst du mit dem Bus oder gingst du zu Fuß?", category: "0 Connectors", tense: "Imperfekt" },
+      { eng: "Did you shop locally or did you shop in the supermarket?", ger: "Kauftest du regional ein oder kauftest du im Supermarkt ein?", category: "0 Connectors", tense: "Imperfekt" },
+      { eng: "Did you save water or did you save electricity?", ger: "Spartet ihr Wasser oder spartet ihr Strom?", category: "0 Connectors", tense: "Imperfekt" },
+      
+      // 0 Connectors — Futur
+      { eng: "I will recycle paper and I will save water.", ger: "Ich werde Papier recyceln und ich werde Wasser sparen.", category: "0 Connectors", tense: "Futur" },
+      { eng: "We will plant trees and we will protect the environment.", ger: "Wir werden Bäume pflanzen und wir werden die Umwelt schützen.", category: "0 Connectors", tense: "Futur" },
+      { eng: "I will switch off the light and I will save electricity.", ger: "Ich werde das Licht ausschalten und ich werde Strom sparen.", category: "0 Connectors", tense: "Futur" },
+      { eng: "She will use a cloth bag and she will avoid plastic.", ger: "Sie wird eine Stofftüte benutzen und sie wird Plastik vermeiden.", category: "0 Connectors", tense: "Futur" },
+      { eng: "I will eat less meat, but I will still eat fish.", ger: "Ich werde weniger Fleisch essen, aber ich werde noch Fisch essen.", category: "0 Connectors", tense: "Futur" },
+      { eng: "We will use public transport, but the car will be faster.", ger: "Wir werden öffentliche Verkehrsmittel benutzen, aber das Auto wird schneller sein.", category: "0 Connectors", tense: "Futur" },
+      { eng: "The rainforest will be important, but many people will not protect it.", ger: "Der Regenwald wird wichtig sein, aber viele Menschen werden ihn nicht schützen.", category: "0 Connectors", tense: "Futur" },
+      { eng: "I will often recycle, but my brother will never recycle.", ger: "Ich werde oft recyceln, aber mein Bruder wird nie recyceln.", category: "0 Connectors", tense: "Futur" },
+      { eng: "I will shop locally because that will be better for the environment.", ger: "Ich werde regional einkaufen, denn das wird besser für die Umwelt sein.", category: "0 Connectors", tense: "Futur" },
+      { eng: "We will save water because water will be important.", ger: "Wir werden Wasser sparen, denn Wasser wird wichtig sein.", category: "0 Connectors", tense: "Futur" },
+      { eng: "I will use a cloth bag because plastic bags will be bad.", ger: "Ich werde eine Stofftüte benutzen, denn Plastiktüten werden schlecht sein.", category: "0 Connectors", tense: "Futur" },
+      { eng: "She will plant trees because she will be environmentally aware.", ger: "Sie wird Bäume pflanzen, denn sie wird umweltbewusst sein.", category: "0 Connectors", tense: "Futur" },
+      { eng: "I will not go by car, but rather I will walk.", ger: "Ich werde nicht mit dem Auto fahren, sondern ich werde zu Fuß gehen.", category: "0 Connectors", tense: "Futur" },
+      { eng: "We will not use plastic, but rather we will recycle paper.", ger: "Wir werden nicht Plastik benutzen, sondern wir werden Papier recyceln.", category: "0 Connectors", tense: "Futur" },
+      { eng: "He will not save electricity, but rather he will waste energy.", ger: "Er wird nicht Strom sparen, sondern er wird Energie verschwenden.", category: "0 Connectors", tense: "Futur" },
+      { eng: "I will not buy oil products, but rather I will buy local products.", ger: "Ich werde nicht Erdölprodukte kaufen, sondern ich werde regionale Produkte kaufen.", category: "0 Connectors", tense: "Futur" },
+      { eng: "Will you recycle paper or will you recycle plastic?", ger: "Wirst du Papier recyceln oder wirst du Plastik recyceln?", category: "0 Connectors", tense: "Futur" },
+      { eng: "Will you go by bus or will you walk?", ger: "Wirst du mit dem Bus fahren oder wirst du zu Fuß gehen?", category: "0 Connectors", tense: "Futur" },
+      { eng: "Will you shop locally or will you shop in the supermarket?", ger: "Wirst du regional einkaufen oder wirst du im Supermarkt einkaufen?", category: "0 Connectors", tense: "Futur" },
+      { eng: "Will you save water or will you save electricity?", ger: "Werdet ihr Wasser sparen oder werdet ihr Strom sparen?", category: "0 Connectors", tense: "Futur" },
+      
+      // 0 Connectors — Konditional
+      { eng: "I would recycle paper and I would save water.", ger: "Ich würde Papier recyceln und ich würde Wasser sparen.", category: "0 Connectors", tense: "Konditional" },
+      { eng: "We would plant trees and we would protect the environment.", ger: "Wir würden Bäume pflanzen und wir würden die Umwelt schützen.", category: "0 Connectors", tense: "Konditional" },
+      { eng: "I would switch off the light and I would save electricity.", ger: "Ich würde das Licht ausschalten und ich würde Strom sparen.", category: "0 Connectors", tense: "Konditional" },
+      { eng: "She would use a cloth bag and she would avoid plastic.", ger: "Sie würde eine Stofftüte benutzen und sie würde Plastik vermeiden.", category: "0 Connectors", tense: "Konditional" },
+      { eng: "I would eat less meat, but I would still eat fish.", ger: "Ich würde weniger Fleisch essen, aber ich würde noch Fisch essen.", category: "0 Connectors", tense: "Konditional" },
+      { eng: "We would use public transport, but the car would be faster.", ger: "Wir würden öffentliche Verkehrsmittel benutzen, aber das Auto wäre schneller.", category: "0 Connectors", tense: "Konditional" },
+      { eng: "The rainforest would be important, but many people would not protect it.", ger: "Der Regenwald wäre wichtig, aber viele Menschen würden ihn nicht schützen.", category: "0 Connectors", tense: "Konditional" },
+      { eng: "I would often recycle, but my brother would never recycle.", ger: "Ich würde oft recyceln, aber mein Bruder würde nie recyceln.", category: "0 Connectors", tense: "Konditional" },
+      { eng: "I would shop locally because that would be better for the environment.", ger: "Ich würde regional einkaufen, denn das wäre besser für die Umwelt.", category: "0 Connectors", tense: "Konditional" },
+      { eng: "We would save water because water would be important.", ger: "Wir würden Wasser sparen, denn Wasser wäre wichtig.", category: "0 Connectors", tense: "Konditional" },
+      { eng: "I would use a cloth bag because plastic bags would be bad.", ger: "Ich würde eine Stofftüte benutzen, denn Plastiktüten wären schlecht.", category: "0 Connectors", tense: "Konditional" },
+      { eng: "She would plant trees because she would be environmentally aware.", ger: "Sie würde Bäume pflanzen, denn sie wäre umweltbewusst.", category: "0 Connectors", tense: "Konditional" },
+      { eng: "I would not go by car, but rather I would walk.", ger: "Ich würde nicht mit dem Auto fahren, sondern ich würde zu Fuß gehen.", category: "0 Connectors", tense: "Konditional" },
+      { eng: "We would not use plastic, but rather we would recycle paper.", ger: "Wir würden nicht Plastik benutzen, sondern wir würden Papier recyceln.", category: "0 Connectors", tense: "Konditional" },
+      { eng: "He would not save electricity, but rather he would waste energy.", ger: "Er würde nicht Strom sparen, sondern er würde Energie verschwenden.", category: "0 Connectors", tense: "Konditional" },
+      { eng: "I would not buy oil products, but rather I would buy local products.", ger: "Ich würde nicht Erdölprodukte kaufen, sondern ich würde regionale Produkte kaufen.", category: "0 Connectors", tense: "Konditional" },
+      { eng: "Would you recycle paper or would you recycle plastic?", ger: "Würdest du Papier recyceln oder würdest du Plastik recyceln?", category: "0 Connectors", tense: "Konditional" },
+      { eng: "Would you go by bus or would you walk?", ger: "Würdest du mit dem Bus fahren oder würdest du zu Fuß gehen?", category: "0 Connectors", tense: "Konditional" },
+      { eng: "Would you shop locally or would you shop in the supermarket?", ger: "Würdest du regional einkaufen oder würdest du im Supermarkt einkaufen?", category: "0 Connectors", tense: "Konditional" },
+      { eng: "Would you save water or would you save electricity?", ger: "Würdet ihr Wasser sparen oder würdet ihr Strom sparen?", category: "0 Connectors", tense: "Konditional" },
+      
+      // Double connectors — Präsens
+      { eng: "I recycle both paper and plastic.", ger: "Ich recycle sowohl Papier als auch Plastik.", category: "Double connectors", tense: "Präsens" },
+      { eng: "We save both water and electricity.", ger: "Wir sparen sowohl Wasser als auch Strom.", category: "Double connectors", tense: "Präsens" },
+      { eng: "He uses both public transport and a cloth bag.", ger: "Er benutzt sowohl öffentliche Verkehrsmittel als auch eine Stofftüte.", category: "Double connectors", tense: "Präsens" },
+      { eng: "She protects both animal species and the rainforest.", ger: "Sie schützt sowohl Tierarten als auch den Regenwald.", category: "Double connectors", tense: "Präsens" },
+      { eng: "I save not only water but also energy.", ger: "Ich spare nicht nur Wasser, sondern auch Energie.", category: "Double connectors", tense: "Präsens" },
+      { eng: "We shop not only locally but also seasonally.", ger: "Wir kaufen nicht nur regional ein, sondern auch saisonal.", category: "Double connectors", tense: "Präsens" },
+      { eng: "He recycles not only paper but also plastic.", ger: "Er recycelt nicht nur Papier, sondern auch Kunststoff.", category: "Double connectors", tense: "Präsens" },
+      { eng: "She not only plants trees but also protects the environment.", ger: "Sie pflanzt nicht nur Bäume, sondern schützt auch die Umwelt.", category: "Double connectors", tense: "Präsens" },
+      { eng: "I either use public transport or I walk.", ger: "Ich benutze entweder öffentliche Verkehrsmittel oder ich gehe zu Fuß.", category: "Double connectors", tense: "Präsens" },
+      { eng: "We either shop locally or we avoid plastic.", ger: "Wir kaufen entweder regional ein oder wir vermeiden Plastik.", category: "Double connectors", tense: "Präsens" },
+      { eng: "He either saves water or he saves electricity.", ger: "Er spart entweder Wasser oder er spart Strom.", category: "Double connectors", tense: "Präsens" },
+      { eng: "She either protects animal species or she plants trees.", ger: "Sie schützt entweder Tierarten oder sie pflanzt Bäume.", category: "Double connectors", tense: "Präsens" },
+      { eng: "I use neither plastic nor crude oil.", ger: "Ich benutze weder Plastik noch Erdöl.", category: "Double connectors", tense: "Präsens" },
+      { eng: "We waste neither water nor electricity.", ger: "Wir verschwenden weder Wasser noch Strom.", category: "Double connectors", tense: "Präsens" },
+      { eng: "He buys neither coal nor oil.", ger: "Er kauft weder Kohle noch Öl.", category: "Double connectors", tense: "Präsens" },
+      { eng: "She destroys neither the rainforest nor the environment.", ger: "Sie zerstört weder den Regenwald noch die Umwelt.", category: "Double connectors", tense: "Präsens" },
+      { eng: "The more we recycle, the cleaner the environment is.", ger: "Je mehr wir recyceln, desto sauberer ist die Umwelt.", category: "Double connectors", tense: "Präsens" },
+      { eng: "The less plastic we use, the better the world is.", ger: "Je weniger Plastik wir benutzen, desto besser ist die Welt.", category: "Double connectors", tense: "Präsens" },
+      { eng: "The more trees we plant, the cleaner the air is.", ger: "Je mehr Bäume wir pflanzen, desto sauberer ist die Luft.", category: "Double connectors", tense: "Präsens" },
+      { eng: "The less water we waste, the more water we save.", ger: "Je weniger Wasser wir verschwenden, desto mehr Wasser sparen wir.", category: "Double connectors", tense: "Präsens" },
+      
+      // Double connectors — Perfekt
+      { eng: "I recycled both paper and plastic.", ger: "Ich habe sowohl Papier als auch Plastik recycelt.", category: "Double connectors", tense: "Perfekt" },
+      { eng: "We saved both water and electricity.", ger: "Wir haben sowohl Wasser als auch Strom gespart.", category: "Double connectors", tense: "Perfekt" },
+      { eng: "He used both public transport and a cloth bag.", ger: "Er hat sowohl öffentliche Verkehrsmittel als auch eine Stofftüte benutzt.", category: "Double connectors", tense: "Perfekt" },
+      { eng: "She protected both animal species and the rainforest.", ger: "Sie hat sowohl Tierarten als auch den Regenwald geschützt.", category: "Double connectors", tense: "Perfekt" },
+      { eng: "I saved not only water but also energy.", ger: "Ich habe nicht nur Wasser, sondern auch Energie gespart.", category: "Double connectors", tense: "Perfekt" },
+      { eng: "We shopped not only locally but also seasonally.", ger: "Wir haben nicht nur regional, sondern auch saisonal eingekauft.", category: "Double connectors", tense: "Perfekt" },
+      { eng: "He recycled not only paper but also plastic.", ger: "Er hat nicht nur Papier, sondern auch Kunststoff recycelt.", category: "Double connectors", tense: "Perfekt" },
+      { eng: "She not only planted trees but also protected the environment.", ger: "Sie hat nicht nur Bäume gepflanzt, sondern auch die Umwelt geschützt.", category: "Double connectors", tense: "Perfekt" },
+      { eng: "I either used public transport or I walked.", ger: "Ich habe entweder öffentliche Verkehrsmittel benutzt oder ich bin zu Fuß gegangen.", category: "Double connectors", tense: "Perfekt" },
+      { eng: "We either shopped locally or we avoided plastic.", ger: "Wir haben entweder regional eingekauft oder wir haben Plastik vermieden.", category: "Double connectors", tense: "Perfekt" },
+      { eng: "He either saved water or he saved electricity.", ger: "Er hat entweder Wasser gespart oder er hat Strom gespart.", category: "Double connectors", tense: "Perfekt" },
+      { eng: "She either protected animal species or she planted trees.", ger: "Sie hat entweder Tierarten geschützt oder sie hat Bäume gepflanzt.", category: "Double connectors", tense: "Perfekt" },
+      { eng: "I used neither plastic nor crude oil.", ger: "Ich habe weder Plastik noch Erdöl benutzt.", category: "Double connectors", tense: "Perfekt" },
+      { eng: "We wasted neither water nor electricity.", ger: "Wir haben weder Wasser noch Strom verschwendet.", category: "Double connectors", tense: "Perfekt" },
+      { eng: "He bought neither coal nor oil.", ger: "Er hat weder Kohle noch Öl gekauft.", category: "Double connectors", tense: "Perfekt" },
+      { eng: "She destroyed neither the rainforest nor the environment.", ger: "Sie hat weder den Regenwald noch die Umwelt zerstört.", category: "Double connectors", tense: "Perfekt" },
+      { eng: "The more we recycled, the cleaner the environment became.", ger: "Je mehr wir recycelt haben, desto sauberer ist die Umwelt geworden.", category: "Double connectors", tense: "Perfekt" },
+      { eng: "The less plastic we used, the better the world became.", ger: "Je weniger Plastik wir benutzt haben, desto besser ist die Welt geworden.", category: "Double connectors", tense: "Perfekt" },
+      { eng: "The more trees we planted, the cleaner the air became.", ger: "Je mehr Bäume wir gepflanzt haben, desto sauberer ist die Luft geworden.", category: "Double connectors", tense: "Perfekt" },
+      { eng: "The less water we wasted, the more water we saved.", ger: "Je weniger Wasser wir verschwendet haben, desto mehr Wasser haben wir gespart.", category: "Double connectors", tense: "Perfekt" },
+      
+      // Double connectors — Imperfekt
+      { eng: "I recycled both paper and plastic.", ger: "Ich recycelte sowohl Papier als auch Plastik.", category: "Double connectors", tense: "Imperfekt" },
+      { eng: "We saved both water and electricity.", ger: "Wir sparten sowohl Wasser als auch Strom.", category: "Double connectors", tense: "Imperfekt" },
+      { eng: "He used both public transport and a cloth bag.", ger: "Er benutzte sowohl öffentliche Verkehrsmittel als auch eine Stofftüte.", category: "Double connectors", tense: "Imperfekt" },
+      { eng: "She protected both animal species and the rainforest.", ger: "Sie schützte sowohl Tierarten als auch den Regenwald.", category: "Double connectors", tense: "Imperfekt" },
+      { eng: "I saved not only water but also energy.", ger: "Ich sparte nicht nur Wasser, sondern auch Energie.", category: "Double connectors", tense: "Imperfekt" },
+      { eng: "We shopped not only locally but also seasonally.", ger: "Wir kauften nicht nur regional, sondern auch saisonal ein.", category: "Double connectors", tense: "Imperfekt" },
+      { eng: "He recycled not only paper but also plastic.", ger: "Er recycelte nicht nur Papier, sondern auch Kunststoff.", category: "Double connectors", tense: "Imperfekt" },
+      { eng: "She not only planted trees but also protected the environment.", ger: "Sie pflanzte nicht nur Bäume, sondern schützte auch die Umwelt.", category: "Double connectors", tense: "Imperfekt" },
+      { eng: "I either used public transport or I walked.", ger: "Ich benutzte entweder öffentliche Verkehrsmittel oder ich ging zu Fuß.", category: "Double connectors", tense: "Imperfekt" },
+      { eng: "We either shopped locally or we avoided plastic.", ger: "Wir kauften entweder regional ein oder wir vermieden Plastik.", category: "Double connectors", tense: "Imperfekt" },
+      { eng: "He either saved water or he saved electricity.", ger: "Er sparte entweder Wasser oder er sparte Strom.", category: "Double connectors", tense: "Imperfekt" },
+      { eng: "She either protected animal species or she planted trees.", ger: "Sie schützte entweder Tierarten oder sie pflanzte Bäume.", category: "Double connectors", tense: "Imperfekt" },
+      { eng: "I used neither plastic nor crude oil.", ger: "Ich benutzte weder Plastik noch Erdöl.", category: "Double connectors", tense: "Imperfekt" },
+      { eng: "We wasted neither water nor electricity.", ger: "Wir verschwendeten weder Wasser noch Strom.", category: "Double connectors", tense: "Imperfekt" },
+      { eng: "He bought neither coal nor oil.", ger: "Er kaufte weder Kohle noch Öl.", category: "Double connectors", tense: "Imperfekt" },
+      { eng: "She destroyed neither the rainforest nor the environment.", ger: "Sie zerstörte weder den Regenwald noch die Umwelt.", category: "Double connectors", tense: "Imperfekt" },
+      { eng: "The more we recycled, the cleaner the environment was.", ger: "Je mehr wir recycelten, desto sauberer war die Umwelt.", category: "Double connectors", tense: "Imperfekt" },
+      { eng: "The less plastic we used, the better the world was.", ger: "Je weniger Plastik wir benutzten, desto besser war die Welt.", category: "Double connectors", tense: "Imperfekt" },
+      { eng: "The more trees we planted, the cleaner the air was.", ger: "Je mehr Bäume wir pflanzten, desto sauberer war die Luft.", category: "Double connectors", tense: "Imperfekt" },
+      { eng: "The less water we wasted, the more water we saved.", ger: "Je weniger Wasser wir verschwendeten, desto mehr Wasser sparten wir.", category: "Double connectors", tense: "Imperfekt" },
+      
+      // Double connectors — Futur
+      { eng: "I will recycle both paper and plastic.", ger: "Ich werde sowohl Papier als auch Plastik recyceln.", category: "Double connectors", tense: "Futur" },
+      { eng: "We will save both water and electricity.", ger: "Wir werden sowohl Wasser als auch Strom sparen.", category: "Double connectors", tense: "Futur" },
+      { eng: "He will use both public transport and a cloth bag.", ger: "Er wird sowohl öffentliche Verkehrsmittel als auch eine Stofftüte benutzen.", category: "Double connectors", tense: "Futur" },
+      { eng: "She will protect both animal species and the rainforest.", ger: "Sie wird sowohl Tierarten als auch den Regenwald schützen.", category: "Double connectors", tense: "Futur" },
+      { eng: "I will save not only water but also energy.", ger: "Ich werde nicht nur Wasser, sondern auch Energie sparen.", category: "Double connectors", tense: "Futur" },
+      { eng: "We will shop not only locally but also seasonally.", ger: "Wir werden nicht nur regional, sondern auch saisonal einkaufen.", category: "Double connectors", tense: "Futur" },
+      { eng: "He will recycle not only paper but also plastic.", ger: "Er wird nicht nur Papier, sondern auch Kunststoff recyceln.", category: "Double connectors", tense: "Futur" },
+      { eng: "She will not only plant trees but also protect the environment.", ger: "Sie wird nicht nur Bäume pflanzen, sondern auch die Umwelt schützen.", category: "Double connectors", tense: "Futur" },
+      { eng: "I will either use public transport or I will walk.", ger: "Ich werde entweder öffentliche Verkehrsmittel benutzen oder ich werde zu Fuß gehen.", category: "Double connectors", tense: "Futur" },
+      { eng: "We will either shop locally or we will avoid plastic.", ger: "Wir werden entweder regional einkaufen oder wir werden Plastik vermeiden.", category: "Double connectors", tense: "Futur" },
+      { eng: "He will either save water or he will save electricity.", ger: "Er wird entweder Wasser sparen oder er wird Strom sparen.", category: "Double connectors", tense: "Futur" },
+      { eng: "She will either protect animal species or she will plant trees.", ger: "Sie wird entweder Tierarten schützen oder sie wird Bäume pflanzen.", category: "Double connectors", tense: "Futur" },
+      { eng: "I will use neither plastic nor crude oil.", ger: "Ich werde weder Plastik noch Erdöl benutzen.", category: "Double connectors", tense: "Futur" },
+      { eng: "We will waste neither water nor electricity.", ger: "Wir werden weder Wasser noch Strom verschwenden.", category: "Double connectors", tense: "Futur" },
+      { eng: "He will buy neither coal nor oil.", ger: "Er wird weder Kohle noch Öl kaufen.", category: "Double connectors", tense: "Futur" },
+      { eng: "She will destroy neither the rainforest nor the environment.", ger: "Sie wird weder den Regenwald noch die Umwelt zerstören.", category: "Double connectors", tense: "Futur" },
+      { eng: "The more we will recycle, the cleaner the environment will be.", ger: "Je mehr wir recyceln werden, desto sauberer wird die Umwelt sein.", category: "Double connectors", tense: "Futur" },
+      { eng: "The less plastic we will use, the better the world will be.", ger: "Je weniger Plastik wir benutzen werden, desto besser wird die Welt sein.", category: "Double connectors", tense: "Futur" },
+      { eng: "The more trees we will plant, the cleaner the air will be.", ger: "Je mehr Bäume wir pflanzen werden, desto sauberer wird die Luft sein.", category: "Double connectors", tense: "Futur" },
+      { eng: "The less water we will waste, the more water we will save.", ger: "Je weniger Wasser wir verschwenden werden, desto mehr Wasser werden wir sparen.", category: "Double connectors", tense: "Futur" },
+      
+      // Double connectors — Konditional
+      { eng: "I would recycle both paper and plastic.", ger: "Ich würde sowohl Papier als auch Plastik recyceln.", category: "Double connectors", tense: "Konditional" },
+      { eng: "We would save both water and electricity.", ger: "Wir würden sowohl Wasser als auch Strom sparen.", category: "Double connectors", tense: "Konditional" },
+      { eng: "He would use both public transport and a cloth bag.", ger: "Er würde sowohl öffentliche Verkehrsmittel als auch eine Stofftüte benutzen.", category: "Double connectors", tense: "Konditional" },
+      { eng: "She would protect both animal species and the rainforest.", ger: "Sie würde sowohl Tierarten als auch den Regenwald schützen.", category: "Double connectors", tense: "Konditional" },
+      { eng: "I would save not only water but also energy.", ger: "Ich würde nicht nur Wasser, sondern auch Energie sparen.", category: "Double connectors", tense: "Konditional" },
+      { eng: "We would shop not only locally but also seasonally.", ger: "Wir würden nicht nur regional, sondern auch saisonal einkaufen.", category: "Double connectors", tense: "Konditional" },
+      { eng: "He would recycle not only paper but also plastic.", ger: "Er würde nicht nur Papier, sondern auch Kunststoff recyceln.", category: "Double connectors", tense: "Konditional" },
+      { eng: "She would not only plant trees but also protect the environment.", ger: "Sie würde nicht nur Bäume pflanzen, sondern auch die Umwelt schützen.", category: "Double connectors", tense: "Konditional" },
+      { eng: "I would either use public transport or I would walk.", ger: "Ich würde entweder öffentliche Verkehrsmittel benutzen oder ich würde zu Fuß gehen.", category: "Double connectors", tense: "Konditional" },
+      { eng: "We would either shop locally or we would avoid plastic.", ger: "Wir würden entweder regional einkaufen oder wir würden Plastik vermeiden.", category: "Double connectors", tense: "Konditional" },
+      { eng: "He would either save water or he would save electricity.", ger: "Er würde entweder Wasser sparen oder er würde Strom sparen.", category: "Double connectors", tense: "Konditional" },
+      { eng: "She would either protect animal species or she would plant trees.", ger: "Sie würde entweder Tierarten schützen oder sie würde Bäume pflanzen.", category: "Double connectors", tense: "Konditional" },
+      { eng: "I would use neither plastic nor crude oil.", ger: "Ich würde weder Plastik noch Erdöl benutzen.", category: "Double connectors", tense: "Konditional" },
+      { eng: "We would waste neither water nor electricity.", ger: "Wir würden weder Wasser noch Strom verschwenden.", category: "Double connectors", tense: "Konditional" },
+      { eng: "He would buy neither coal nor oil.", ger: "Er würde weder Kohle noch Öl kaufen.", category: "Double connectors", tense: "Konditional" },
+      { eng: "She would destroy neither the rainforest nor the environment.", ger: "Sie würde weder den Regenwald noch die Umwelt zerstören.", category: "Double connectors", tense: "Konditional" },
+      { eng: "The more we would recycle, the cleaner the environment would be.", ger: "Je mehr wir recyceln würden, desto sauberer wäre die Umwelt.", category: "Double connectors", tense: "Konditional" },
+      { eng: "The less plastic we would use, the better the world would be.", ger: "Je weniger Plastik wir benutzen würden, desto besser wäre die Welt.", category: "Double connectors", tense: "Konditional" },
+      { eng: "The more trees we would plant, the cleaner the air would be.", ger: "Je mehr Bäume wir pflanzen würden, desto sauberer wäre die Luft.", category: "Double connectors", tense: "Konditional" },
+      { eng: "The less water we would waste, the more water we would save.", ger: "Je weniger Wasser wir verschwenden würden, desto mehr Wasser würden wir sparen.", category: "Double connectors", tense: "Konditional" }
+    ];
+
+    // UPDATED CATEGORIES AND TENSES TO MATCH THE NEW DB
+    const CATEGORIES = [
+      "0 Connectors", 
+      "Inversion only", 
+      "Double connectors", 
+      "Inversion and Kicker", 
+      "Kicker and inversion", 
+      "zu Infinitives", 
+      "No inversion, Kicker"
+    ];
+    const TENSES = ["Präsens", "Perfekt", "Imperfekt", "Futur", "Konditional"];
+    const TIMINGS = [3, 5, 7, 10]; // in minutes
+
+    function App() {
+      const [gameState, setGameState] = useState('setup'); // 'setup', 'playing', 'end'
+      
+      // Setup State
+      const [playerNames, setPlayerNames] = useState(["Player 1", "Player 2", ""]);
+      const [selectedCategories, setSelectedCategories] = useState([...CATEGORIES]);
+      const [selectedTenses, setSelectedTenses] = useState([...TENSES]);
+      const [selectedTime, setSelectedTime] = useState(5);
+
+      // Game State
+      const [players, setPlayers] = useState([]);
+      const [currentPlayerIndex, setCurrentPlayerIndex] = useState(0);
+      const [timeLeft, setTimeLeft] = useState(0);
+      const [grid, setGrid] = useState([]);
+      const [deck, setDeck] = useState([]);
+      const [currentCard, setCurrentCard] = useState(null);
+      const [cardFlipped, setCardFlipped] = useState(false);
+      
+      // Action state: 'translating', 'evaluating', 'digging', 'stealing'
+      const [turnState, setTurnState] = useState('translating');
+      const [stealResult, setStealResult] = useState(null); // Array of results for each opponent
+
+      // --- INITIALISATION ---
+      const handleStartGame = () => {
+        // 1. Check if SENTENCE_DB exists and is an array (Catches syntax/deletion errors)
+        if (typeof SENTENCE_DB === 'undefined' || !Array.isArray(SENTENCE_DB)) {
+          alert("⚠️ Error: The sentence database is missing or broken. Please check your new sentences for missing commas, quotes, or brackets.");
+          return;
+        }
+
+        const activePlayers = playerNames.filter(n => n.trim() !== "");
+        if (activePlayers.length < 2) {
+          alert("Please enter at least 2 players to start.");
+          return;
+        }
+        if (selectedCategories.length === 0 || selectedTenses.length === 0) {
+          alert("Please select at least one word order and one tense.");
+          return;
+        }
+
+        // 2. Filter the deck
+        const filteredDeck = SENTENCE_DB.filter(s => 
+          selectedCategories.includes(s.category) && selectedTenses.includes(s.tense)
+        );
+
+        if (filteredDeck.length === 0) {
+          alert("⚠️ No sentences match your filter! Make sure your new sentences use the EXACT category and tense names.");
+          return;
+        }
+
+        // Init Players
+        const newPlayers = activePlayers.map((name, i) => ({
+          id: i,
+          name,
+          money: 0,
+          correct: 0,
+          incorrect: 0
+        }));
+        setPlayers(newPlayers);
+
+        // Init Grid (10x10)
+        const newGrid = Array(100).fill(null).map((_, i) => {
+          // 40% Empty, 30% Low, 20% Med, 10% High
+          const rand = Math.random();
+          let value = 0;
+          if (rand > 0.9) value = Math.floor(Math.random() * 350) + 150; // 150-500
+          else if (rand > 0.7) value = Math.floor(Math.random() * 100) + 50;  // 50-150
+          else if (rand > 0.4) value = Math.floor(Math.random() * 40) + 10;   // 10-50
+          
+          return { id: i, isDug: false, value };
+        });
+        setGrid(newGrid);
+
+        // Init Deck & Timer
+        setDeck(shuffleArray([...filteredDeck]));
+        setTimeLeft(selectedTime * 60);
+        setCurrentPlayerIndex(0);
+        setTurnState('translating');
+        setCardFlipped(false);
+        setGameState('playing');
+        drawNextCard(filteredDeck);
+      };
+
+      const drawNextCard = (currentDeck) => {
+        let d = currentDeck || deck;
+        if (d.length === 0) {
+          // Reshuffle from DB if deck is empty
+          d = shuffleArray(SENTENCE_DB.filter(s => 
+            selectedCategories.includes(s.category) && selectedTenses.includes(s.tense)
+          ));
+        }
+        setCurrentCard(d[0]);
+        setDeck(d.slice(1));
+        setCardFlipped(false);
+      };
+
+      // --- TIMER ---
+      useEffect(() => {
+        let timer;
+        if (gameState === 'playing' && timeLeft > 0) {
+          timer = setInterval(() => setTimeLeft(prev => prev - 1), 1000);
+        } else if (gameState === 'playing' && timeLeft === 0) {
+          setGameState('end');
+        }
+        return () => clearInterval(timer);
+      }, [gameState, timeLeft]);
+
+      // --- TURN ACTIONS ---
+      const handleCorrect = () => {
+        setTurnState('digging');
+      };
+
+      const handleIncorrect = () => {
+        const updatedPlayers = [...players];
+        updatedPlayers[currentPlayerIndex].incorrect += 1;
+        setPlayers(updatedPlayers);
+        passTurn();
+      };
+
+      const handleDig = (cellIndex) => {
+        if (grid[cellIndex].isDug || turnState !== 'digging') return;
+
+        const cellValue = grid[cellIndex].value;
+        
+        // Update Grid
+        const newGrid = [...grid];
+        newGrid[cellIndex].isDug = true;
+        setGrid(newGrid);
+
+        // Update Player
+        const updatedPlayers = [...players];
+        const currentPlayer = updatedPlayers[currentPlayerIndex];
+        currentPlayer.money += cellValue;
+        currentPlayer.correct += 1;
+        setPlayers(updatedPlayers);
+
+        // Check Steal Condition (Every 3 correct answers)
+        if (currentPlayer.correct % 3 === 0 && currentPlayer.correct > 0) {
+          setTurnState('stealing');
+          setStealResult(null);
+        } else {
+          // Slight delay to see the dug amount before passing turn
+          setTimeout(() => {
+            passTurn();
+          }, 1500);
+        }
+      };
+
+      const executeMassSteal = () => {
+        const updatedPlayers = [...players];
+        const currentPlayer = updatedPlayers[currentPlayerIndex];
+        let totalStolenAmount = 0;
+        const results = [];
+
+        updatedPlayers.forEach((targetPlayer, index) => {
+          if (targetPlayer.id !== currentPlayer.id) {
+            const success = Math.random() > 0.5; // 50% chance per target
+            let stolenAmount = 0;
+
+            if (success && targetPlayer.money > 0) {
+              // Steal between 10% and 30% of their money
+              const stealPercent = (Math.floor(Math.random() * 20) + 10) / 100;
+              stolenAmount = Math.floor(targetPlayer.money * stealPercent);
+              
+              updatedPlayers[index].money -= stolenAmount;
+              totalStolenAmount += stolenAmount;
+            }
+
+            results.push({
+              name: targetPlayer.name,
+              success: success,
+              amount: stolenAmount
+            });
+          }
+        });
+
+        currentPlayer.money += totalStolenAmount;
+        setPlayers(updatedPlayers);
+        setStealResult(results);
+        
+        setTimeout(() => {
+          passTurn();
+        }, 4000); // Wait a bit longer so they can read all results
+      };
+
+      const passTurn = () => {
+        setCurrentPlayerIndex((prev) => (prev + 1) % players.length);
+        setTurnState('translating');
+        drawNextCard();
+      };
+
+      const resetGame = () => {
+        setGameState('setup');
+      };
+
+      // --- HELPER FUNCTIONS ---
+      const shuffleArray = (array) => {
+        return array.sort(() => Math.random() - 0.5);
+      };
+
+      const formatTime = (seconds) => {
+        const m = Math.floor(seconds / 60);
+        const s = seconds % 60;
+        return `${m}:${s < 10 ? '0' : ''}${s}`;
+      };
+
+      // --- RENDERERS ---
+      if (gameState === 'setup') {
+        return (
+          <div className="min-h-screen bg-slate-50 text-slate-800 p-8 font-sans">
+            <div className="max-w-4xl mx-auto bg-white p-8 rounded-2xl shadow-xl">
+              <div className="flex items-center justify-center gap-3 mb-8">
+                <Pickaxe className="w-10 h-10 text-amber-500" />
+                <h1 className="text-4xl font-extrabold text-slate-800 tracking-tight">Word Order Gold Rush</h1>
+              </div>
+              
+              <div className="space-y-8">
+                {/* Players */}
+                <section>
+                  <h2 className="text-xl font-bold mb-4 flex items-center gap-2 border-b pb-2"><User className="w-5 h-5"/> Players (2-3)</h2>
+                  <div className="flex gap-4">
+                    {[0, 1, 2].map(i => (
+                      <input
+                        key={i}
+                        type="text"
+                        placeholder={`Player ${i + 1} Name ${i===2 ? '(Optional)' : ''}`}
+                        value={playerNames[i]}
+                        onChange={(e) => {
+                          const newNames = [...playerNames];
+                          newNames[i] = e.target.value;
+                          setPlayerNames(newNames);
+                        }}
+                        className="flex-1 p-3 border-2 border-slate-200 rounded-lg focus:border-amber-500 focus:outline-none transition-colors"
+                      />
+                    ))}
+                  </div>
+                </section>
+
+                {/* Word Order */}
+                <section>
+                  <h2 className="text-xl font-bold mb-4 border-b pb-2">Practise Word Order</h2>
+                  <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                    {CATEGORIES.map(cat => (
+                      <label key={cat} className="flex items-center gap-2 cursor-pointer p-2 hover:bg-slate-50 rounded-lg">
+                        <input 
+                          type="checkbox" 
+                          className="w-5 h-5 accent-amber-500"
+                          checked={selectedCategories.includes(cat)}
+                          onChange={(e) => {
+                            if (e.target.checked) setSelectedCategories([...selectedCategories, cat]);
+                            else setSelectedCategories(selectedCategories.filter(c => c !== cat));
+                          }}
+                        />
+                        <span className="font-medium text-slate-700">{cat}</span>
+                      </label>
+                    ))}
+                  </div>
+                </section>
+
+                {/* Tenses */}
+                <section>
+                  <h2 className="text-xl font-bold mb-4 border-b pb-2">Tenses</h2>
+                  <div className="flex flex-wrap gap-4">
+                    {TENSES.map(t => (
+                      <label key={t} className="flex items-center gap-2 cursor-pointer p-2 hover:bg-slate-50 rounded-lg">
+                        <input 
+                          type="checkbox" 
+                          className="w-5 h-5 accent-amber-500"
+                          checked={selectedTenses.includes(t)}
+                          onChange={(e) => {
+                            if (e.target.checked) setSelectedTenses([...selectedTenses, t]);
+                            else setSelectedTenses(selectedTenses.filter(item => item !== t));
+                          }}
+                        />
+                        <span className="font-medium text-slate-700">{t}</span>
+                      </label>
+                    ))}
+                  </div>
+                </section>
+
+                {/* Timing */}
+                <section>
+                  <h2 className="text-xl font-bold mb-4 border-b pb-2 flex items-center gap-2"><Clock className="w-5 h-5"/> Time Limit</h2>
+                  <div className="flex gap-4">
+                    {TIMINGS.map(t => (
+                      <label key={t} className="flex-1">
+                        <input 
+                          type="radio" 
+                          name="time" 
+                          className="peer hidden" 
+                          checked={selectedTime === t}
+                          onChange={() => setSelectedTime(t)}
+                        />
+                        <div className="p-4 text-center border-2 border-slate-200 rounded-lg cursor-pointer peer-checked:border-amber-500 peer-checked:bg-amber-50 font-bold transition-all">
+                          {t} min
+                        </div>
+                      </label>
+                    ))}
+                  </div>
+                </section>
+
+                <button 
+                  onClick={handleStartGame}
+                  className="w-full py-4 bg-amber-500 hover:bg-amber-600 text-white font-bold text-xl rounded-xl shadow-lg transition-transform transform hover:scale-[1.02] flex items-center justify-center gap-2"
+                >
+                  <Play className="w-6 h-6 fill-current"/> Start Game
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      if (gameState === 'end') {
+        const sortedPlayers = [...players].sort((a, b) => b.money - a.money);
+        const mostCorrect = [...players].sort((a, b) => b.correct - a.correct)[0];
+
+        return (
+          <div className="min-h-screen bg-slate-900 text-white p-8 font-sans flex items-center justify-center">
+            <div className="w-full max-w-2xl bg-slate-800 p-8 rounded-3xl shadow-2xl border border-slate-700 text-center">
+              <Trophy className="w-20 h-20 text-yellow-400 mx-auto mb-6" />
+              <h1 className="text-5xl font-black mb-8 text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-amber-600">Time's Up!</h1>
+              
+              <div className="space-y-4 mb-10">
+                {sortedPlayers.map((p, i) => (
+                  <div key={p.id} className={`flex items-center justify-between p-4 rounded-xl ${i === 0 ? 'bg-amber-500/20 border border-amber-500' : 'bg-slate-700'}`}>
+                    <div className="flex items-center gap-4">
+                      <span className="text-2xl font-bold text-slate-400">#{i + 1}</span>
+                      <span className="text-2xl font-bold">{p.name}</span>
+                    </div>
+                    <div className="text-3xl font-black text-amber-400">£{p.money}</div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="bg-blue-900/30 border border-blue-500/30 p-4 rounded-xl mb-10 text-blue-200">
+                <span className="font-bold">Best Translator:</span> {mostCorrect.name} with {mostCorrect.correct} correct translations!
+              </div>
+
+              <button 
+                onClick={resetGame}
+                className="px-8 py-4 bg-slate-700 hover:bg-slate-600 text-white font-bold text-xl rounded-xl transition-colors flex items-center justify-center gap-2 mx-auto"
+              >
+                <RotateCcw className="w-6 h-6" /> Play Again
+              </button>
+            </div>
+          </div>
+        );
+      }
+
+      const currentPlayer = players[currentPlayerIndex];
+
+      return (
+        <div className="min-h-screen bg-emerald-950 p-4 font-sans flex flex-col items-center">
+          {/* HEADER: Timer & Current Player */}
+          <div className="w-full max-w-6xl flex justify-between items-center mb-6 bg-emerald-900 rounded-2xl p-4 shadow-lg border border-emerald-800">
+            <div className="flex gap-4">
+              {players.map((p, i) => (
+                <div key={p.id} className={`px-4 py-2 rounded-lg flex flex-col items-center border-2 transition-all ${i === currentPlayerIndex ? 'bg-amber-500 text-emerald-950 border-amber-300 scale-110 shadow-lg' : 'bg-emerald-800 text-emerald-100 border-transparent opacity-70'}`}>
+                  <span className="font-bold text-sm uppercase tracking-wide">{p.name}</span>
+                  <span className="font-black text-xl flex items-center gap-1"><Coins className="w-4 h-4"/> £{p.money}</span>
+                </div>
+              ))}
+            </div>
+            
+            <div className={`text-5xl font-black tabular-nums tracking-tighter ${timeLeft < 30 ? 'text-red-500 animate-pulse' : 'text-emerald-100'}`}>
+              {formatTime(timeLeft)}
+            </div>
+          </div>
+
+          <div className="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-12 gap-6 flex-1">
+            
+            {/* LEFT/TOP: Flashcard Area */}
+            <div className="lg:col-span-5 flex flex-col gap-6">
+              <div className="bg-emerald-800 p-6 rounded-3xl shadow-xl flex-1 flex flex-col border border-emerald-700 relative overflow-hidden">
+                
+                <div className="absolute top-0 left-0 w-full bg-emerald-900 p-2 text-center text-emerald-200 font-bold tracking-widest uppercase text-xs">
+                  {currentPlayer.name}'s Turn
+                </div>
+
+                <div className="mt-8 flex-1 flex flex-col justify-center items-center">
+                  
+                  {/* Status Message */}
+                  {turnState === 'digging' && (
+                    <div className="mb-6 p-4 bg-amber-500 text-emerald-950 font-bold rounded-xl animate-bounce flex items-center gap-2">
+                      <Pickaxe className="w-6 h-6"/> Correct! Choose a square to dig!
+                    </div>
+                  )}
+                  {turnState === 'stealing' && (
+                    <div className="mb-6 p-4 bg-purple-600 text-white font-bold rounded-xl animate-pulse flex items-center gap-2 text-center">
+                      <ShieldAlert className="w-6 h-6"/> 3 Correct Answers!<br/>Time for a Heist!
+                    </div>
+                  )}
+
+                  {/* Flashcard (only show if translating or evaluating) */}
+                  {(turnState === 'translating' || turnState === 'evaluating') && currentCard && (
+                    <div className="w-full" style={{ perspective: '1000px' }}>
+                      <div 
+                        onClick={() => { if(turnState === 'translating') { setCardFlipped(true); setTurnState('evaluating'); } }}
+                        className={`w-full bg-slate-50 rounded-2xl p-8 shadow-2xl transition-transform duration-500 cursor-pointer ${!cardFlipped ? 'hover:-translate-y-2' : ''}`}
+                        style={{ 
+                          minHeight: '300px',
+                          transformStyle: 'preserve-3d',
+                          transform: cardFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)'
+                        }}
+                      >
+                        {!cardFlipped ? (
+                          // Front of card
+                          <div className="h-full flex flex-col justify-between items-center text-center">
+                            <div className="flex gap-2 mb-4">
+                              <span className="px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-xs font-bold uppercase">{currentCard.category}</span>
+                              <span className="px-3 py-1 bg-purple-100 text-purple-800 rounded-full text-xs font-bold uppercase">{currentCard.tense}</span>
+                            </div>
+                            <h3 className="text-3xl font-bold text-slate-800 my-auto">{currentCard.eng}</h3>
+                            <p className="text-slate-400 text-sm mt-4">Translate out loud, then click to flip</p>
+                          </div>
+                        ) : (
+                          // Back of card (Note: applying rotation to negate the container's rotate-y-180 so text isn't backwards)
+                          <div className="h-full flex flex-col justify-between items-center text-center" style={{ transform: 'rotateY(180deg)' }}>
+                            <h3 className="text-3xl font-bold text-amber-600 my-auto border-b-2 border-amber-200 pb-4">{currentCard.ger}</h3>
+                            <div className="w-full mt-8">
+                              <p className="text-slate-500 font-bold mb-4">Did you get it right?</p>
+                              <div className="flex gap-4">
+                                <button 
+                                  onClick={(e) => { e.stopPropagation(); handleIncorrect(); }}
+                                  className="flex-1 py-4 bg-red-100 hover:bg-red-200 text-red-700 font-bold rounded-xl flex justify-center items-center gap-2 transition-colors"
+                                >
+                                  <X className="w-6 h-6"/> Incorrect
+                                </button>
+                                <button 
+                                  onClick={(e) => { e.stopPropagation(); handleCorrect(); }}
+                                  className="flex-1 py-4 bg-emerald-100 hover:bg-emerald-200 text-emerald-700 font-bold rounded-xl flex justify-center items-center gap-2 transition-colors"
+                                >
+                                  <Check className="w-6 h-6"/> Correct
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Stealing Modal Overlay */}
+                  {turnState === 'stealing' && (
+                    <div className="w-full bg-slate-800 p-6 rounded-2xl shadow-2xl text-white text-center border-2 border-purple-500 relative z-10">
+                      <h3 className="text-2xl font-black text-purple-400 mb-2">Attempt a Steal!</h3>
+                      <p className="text-slate-300 mb-6">You got 3 answers correct. Attempt to rob all your opponents! (50% chance of success per player).</p>
+                      
+                      {stealResult === null ? (
+                        <div className="space-y-3">
+                          <button 
+                            onClick={executeMassSteal}
+                            className="w-full p-4 bg-amber-500 hover:bg-amber-600 rounded-xl font-bold text-lg text-emerald-950 transition-colors shadow-lg"
+                          >
+                            Attempt Heist on All Opponents!
+                          </button>
+                          <button 
+                            onClick={passTurn}
+                            className="w-full p-3 mt-4 text-slate-400 hover:text-white underline"
+                          >
+                            Skip
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="py-4 space-y-3">
+                          {stealResult.map((res, i) => (
+                            <div key={i} className={`p-4 rounded-xl font-bold text-lg ${res.success ? 'bg-emerald-900/50 text-emerald-400 border border-emerald-500' : 'bg-red-900/50 text-red-400 border border-red-500'}`}>
+                              {res.name}: {res.success ? `Stole £${res.amount}!` : 'Heist failed!'}
+                            </div>
+                          ))}
+                          <div className="text-amber-400 font-black text-2xl mt-4 border-t border-slate-600 pt-4">
+                            Total Stolen: £{stealResult.reduce((sum, res) => sum + res.amount, 0)}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                </div>
+              </div>
+            </div>
+
+            {/* RIGHT/BOTTOM: The Grid */}
+            <div className="lg:col-span-7 bg-[#5c4033] p-4 rounded-3xl shadow-inner border-8 border-[#3e2723]">
+              <div className="grid grid-cols-10 gap-1 w-full aspect-square">
+                {grid.map((cell, index) => {
+                  const canDig = turnState === 'digging' && !cell.isDug;
+                  
+                  return (
+                    <button
+                      key={cell.id}
+                      onClick={() => handleDig(index)}
+                      disabled={!canDig}
+                      className={`
+                        relative rounded-sm overflow-hidden flex items-center justify-center font-bold text-sm
+                        transition-all duration-300
+                        ${!cell.isDug ? 'bg-[#8d6e63] border-b-4 border-r-4 border-[#5d4037] hover:bg-[#a1887f]' : 'bg-[#3e2723]'}
+                        ${canDig ? 'cursor-pointer hover:scale-105 z-10 shadow-lg ring-2 ring-amber-400' : 'cursor-default'}
+                      `}
+                    >
+                      {/* Dirt Texture Overlay */}
+                      {!cell.isDug && (
+                        <div className="absolute inset-0 opacity-20 pointer-events-none" style={{ backgroundImage: 'radial-gradient(circle, #000 10%, transparent 10%)', backgroundSize: '4px 4px' }}></div>
+                      )}
+
+                      {cell.isDug && cell.value > 0 && (
+                        <div className="text-amber-400 animate-pulse flex flex-col items-center">
+                          <span className="text-[10px] leading-tight font-black">£</span>
+                          <span className="text-xs leading-tight">{cell.value}</span>
+                        </div>
+                      )}
+                      {cell.isDug && cell.value === 0 && (
+                        <div className="text-[#5d4037] text-xs"></div>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+          </div>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
